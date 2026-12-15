@@ -11,6 +11,7 @@
     "check": "astro check",
     "new-post": "node scripts/new-post.mjs",
     "collect": "node scripts/collect-rss.mjs",
+    "collect-papers": "node scripts/collect-papers.mjs",
     "x-draft": "node scripts/gen-x-draft.mjs"
   },
   "dependencies": {
