@@ -38,7 +38,7 @@ export const SITE = {
     '追踪全球 AI 开源项目、主流模型更新、高效 AI 工具评测与可落地的中文实战教程，帮你在信息噪音中抓住真正有用的变化。',
   lang: 'zh-CN',
   siteUrl: (import.meta.env.PUBLIC_SITE_URL || 'https://ai-pulse.pages.dev').replace(/\/$/, ''),
-  xHandle: (import.meta.env.PUBLIC_X_HANDLE || '').replace(/^@/, '').trim(),
+  xHandle: (import.meta.env.PUBLIC_X_HANDLE || 'liq1035355').replace(/^@/, '').trim(),
   contactEmail: (import.meta.env.PUBLIC_CONTACT_EMAIL || '250liuqi@gmail.com').trim(),
   analytics: {
     cfToken: (import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN || '').trim(),
