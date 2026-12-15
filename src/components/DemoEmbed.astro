@@ -1,0 +1,28 @@
+---
+interface Props {
+  demoPath: string;
+  title: string;
+}
+
+const { demoPath, title } = Astro.props;
+---
+
+<section class="demo-box" aria-label="在线交互演示">
+  <div class="demo-box-header">
+    <div>
+      <div class="demo-box-badge">LIVE DEMO</div>
+      <h2 class="demo-box-title">在线交互演示</h2>
+    </div>
+    <a class="btn btn-secondary demo-open-btn" href={demoPath} target="_blank" rel="noopener noreferrer">
+      新窗口全屏打开 ↗
+    </a>
+  </div>
+  <div class="demo-frame-wrap">
+    <iframe
+      src={demoPath}
+      title={`${title} 在线演示`}
+      loading="lazy"
+      sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+    />
+  </div>
+</section>

@@ -12,6 +12,7 @@
     "new-post": "node scripts/new-post.mjs",
     "collect": "node scripts/collect-rss.mjs",
     "collect-papers": "node scripts/collect-papers.mjs",
+    "component-kb": "node scripts/component-kb.mjs",
     "x-draft": "node scripts/gen-x-draft.mjs"
   },
   "dependencies": {

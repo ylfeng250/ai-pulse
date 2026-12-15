@@ -1,0 +1,104 @@
+---
+interface Props {
+  title: string;
+  agentMarkdown: string;
+  npmPackage?: string;
+  repoUrl?: string;
+  docsUrl?: string;
+}
+
+const { title, agentMarkdown, npmPackage, repoUrl, docsUrl } = Astro.props;
+const blockId = `agent-md-${Math.random().toString(36).slice(2, 9)}`;
+---
+
+<section class="agent-box" aria-label="Coding Agent 使用规范">
+  <div class="agent-box-header">
+    <div>
+      <div class="agent-box-badge">FOR CODING AGENT</div>
+      <h2 class="agent-box-title">一键复制 Markdown 给 Agent 使用</h2>
+    </div>
+    <button
+      type="button"
+      class="btn btn-primary agent-copy-btn"
+      data-copy-target={blockId}
+    >
+      复制 Markdown
+    </button>
+  </div>
+
+  <p class="agent-box-desc">
+    将下方结构化规范直接粘贴给 Claude Code、Cursor、Codex、Antigravity 等 Coding Agent，即可约束它稳定接入「{title}」，减少裸写 HTML/CSS 的边界问题。
+  </p>
+
+  {
+    (npmPackage || repoUrl || docsUrl) && (
+      <div class="agent-meta-links">
+        {npmPackage && <code>npm i {npmPackage}</code>}
+        {docsUrl && (
+          <a href={docsUrl} target="_blank" rel="noopener noreferrer">
+            官方文档 ↗
+          </a>
+        )}
+        {repoUrl && (
+          <a href={repoUrl} target="_blank" rel="noopener noreferrer">
+            GitHub 仓库 ↗
+          </a>
+        )}
+      </div>
+    )
+  }
+
+  <details class="agent-md-details">
+    <summary>展开预览完整 Agent Markdown 提示词</summary>
+    <pre class="agent-md-pre"><code id={blockId}>{agentMarkdown}</code></pre>
+  </details>
+</section>
+
+<script is:inline>
+  (function () {
+    if (window.__aiPulseCopyBound) return;
+    window.__aiPulseCopyBound = true;
+    document.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('.agent-copy-btn') : null;
+      if (!btn) return;
+      var targetId = btn.getAttribute('data-copy-target');
+      var el = targetId ? document.getElementById(targetId) : null;
+      if (!el) return;
+      var text = el.textContent || '';
+      var originLabel = btn.getAttribute('data-origin-label') || btn.textContent;
+      btn.setAttribute('data-origin-label', originLabel);
+
+      function showSuccess() {
+        btn.textContent = '已复制到剪贴板 ✓';
+        btn.classList.add('copied');
+        setTimeout(function () {
+          btn.textContent = originLabel;
+          btn.classList.remove('copied');
+        }, 2000);
+      }
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(showSuccess).catch(function () {
+          fallbackCopy(text, showSuccess);
+        });
+      } else {
+        fallbackCopy(text, showSuccess);
+      }
+
+      function fallbackCopy(val, cb) {
+        var ta = document.createElement('textarea');
+        ta.value = val;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          cb();
+        } finally {
+          document.body.removeChild(ta);
+        }
+      }
+    });
+  })();
+</script>

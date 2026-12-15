@@ -3,6 +3,8 @@ import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PostCard from '../../components/PostCard.astro';
 import AdSlot from '../../components/AdSlot.astro';
+import AgentCopyBox from '../../components/AgentCopyBox.astro';
+import DemoEmbed from '../../components/DemoEmbed.astro';
 import { CATEGORIES, SITE, estimateReadingMinutes, formatDate } from '../../site.config';
 
 export async function getStaticPaths() {
@@ -18,6 +20,24 @@ const { Content, headings } = await render(post);
 const category = CATEGORIES[post.data.category];
 const minutes = estimateReadingMinutes(post.body || '');
 const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+
+const fallbackAgentMarkdown = [
+  `# ${post.data.title}`,
+  '',
+  post.data.description,
+  '',
+  post.data.npmPackage ? `- 安装：\`npm install ${post.data.npmPackage}\`` : '',
+  post.data.docsUrl ? `- 官方文档：${post.data.docsUrl}` : '',
+  post.data.repoUrl ? `- 仓库地址：${post.data.repoUrl}` : '',
+  '',
+  (post.body || '').trim(),
+]
+  .filter((line, idx, arr) => !(line === '' && arr[idx - 1] === ''))
+  .join('\n');
+
+const agentMarkdown = (post.data.agentPrompt || '').trim() || (
+  post.data.category === 'components' ? fallbackAgentMarkdown : ''
+);
 
 const postUrl = new URL(`/posts/${post.id}/`, SITE.siteUrl).toString();
 const shareText = encodeURIComponent(
@@ -100,6 +120,24 @@ const articleJsonLd = {
           )
         }
       </header>
+
+      {
+        agentMarkdown && (
+          <AgentCopyBox
+            title={post.data.title}
+            agentMarkdown={agentMarkdown}
+            npmPackage={post.data.npmPackage}
+            repoUrl={post.data.repoUrl}
+            docsUrl={post.data.docsUrl}
+          />
+        )
+      }
+
+      {
+        post.data.demoPath && (
+          <DemoEmbed demoPath={post.data.demoPath} title={post.data.title} />
+        )
+      }
 
       {
         tocHeadings.length >= 2 && (
