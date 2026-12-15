@@ -8,7 +8,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const target = process.argv[2];
-const siteUrl = (process.env.PUBLIC_SITE_URL || 'https://ai-pulse.pages.dev').replace(/\/$/, '');
+
+function readSiteUrlFromDotEnv() {
+  const envPath = path.resolve(process.cwd(), '.env');
+  if (!fs.existsSync(envPath)) return '';
+  const match = fs.readFileSync(envPath, 'utf8').match(/^PUBLIC_SITE_URL\s*=\s*(.+)$/m);
+  return match ? match[1].trim().replace(/^["']|["']$/g, '') : '';
+}
+
+const siteUrl = (
+  process.env.PUBLIC_SITE_URL ||
+  readSiteUrlFromDotEnv() ||
+  'https://ai-pulse-b3e.pages.dev'
+).replace(/\/$/, '');
 
 if (!target) {
   console.error('用法: npm run x-draft -- <文章slug或文件路径>');
