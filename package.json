@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "build": "node -e \"import('node:fs').then(fs=>fs.rmSync('.astro/data-store.json',{force:true}))\" && astro build",
+    "build": "node -e \"import('node:fs').then(fs=>{fs.rmSync('.astro',{recursive:true,force:true});fs.rmSync('node_modules/.astro',{recursive:true,force:true})})\" && astro build",
     "deploy": "npm run build && node scripts/deploy-pages.mjs",
     "preview": "astro preview",
     "check": "astro check",
