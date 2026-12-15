@@ -13,14 +13,15 @@ const featuredPosts = allPosts.filter((p) => p.data.featured);
 
 <BaseLayout activePath="/">
   <section class="hero">
-    <div class="hero-badge">AI 论文速递 · 前沿资讯 · 实战教程</div>
+    <div class="hero-badge">论文速递 · 我的心得 · 组件库推荐</div>
     <h1>用最少的时间，抓住真正有用的 AI 变化</h1>
     <p>
-      {SITE.name}（{SITE.englishName}）持续追踪全球最新 AI 论文、开源项目与前沿进展，重点聚焦 Agent Skill 优化与组织知识库，过滤营销噪音，整理高信噪比的中文速读与实战教程。
+      {SITE.name}（{SITE.englishName}）持续追踪全球最新 AI 论文（聚焦 Agent Skill 优化与组织知识库），分享一线折腾心得，并整理值得直接拿来用的组件库推荐。
     </p>
     <div class="hero-actions">
       <a class="btn btn-primary" href="/category/papers/">浏览论文速递</a>
-      <a class="btn btn-secondary" href="/category/tutorials/">看实战教程</a>
+      <a class="btn btn-secondary" href="/category/notes/">看我的心得</a>
+      <a class="btn btn-secondary" href="/category/components/">组件库推荐</a>
       {
         SITE.xHandle && (
           <a

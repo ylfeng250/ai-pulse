@@ -328,17 +328,17 @@ main {
   font-weight: 600;
 }
 
-.badge-news {
+.badge-papers {
   background: #e0f2fe;
   color: #0369a1;
 }
 
-.badge-papers {
+.badge-notes {
   background: #dcfce7;
   color: #15803d;
 }
 
-.badge-tutorials {
+.badge-components {
   background: #ede9fe;
   color: #6d28d9;
 }

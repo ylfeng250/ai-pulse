@@ -1,4 +1,4 @@
-export type CategoryKey = 'papers' | 'news' | 'tutorials';
+export type CategoryKey = 'papers' | 'notes' | 'components';
 
 export interface CategoryMeta {
   key: CategoryKey;
@@ -14,17 +14,17 @@ export const CATEGORIES: Record<CategoryKey, CategoryMeta> = {
     shortLabel: '论文',
     description: '追踪最新 AI 论文，聚焦 Agent Skill 优化与组织知识库，提炼核心方法与可落地启发。',
   },
-  news: {
-    key: 'news',
-    label: '前沿资讯',
-    shortLabel: '资讯',
-    description: '追踪海外 AI 大模型、开源项目与行业动态，去噪提炼中文要点。',
+  notes: {
+    key: 'notes',
+    label: '我的心得',
+    shortLabel: '心得',
+    description: '记录日常使用 AI、搭建工作流与独立开发过程中的真实思考、踩坑复盘与经验沉淀。',
   },
-  tutorials: {
-    key: 'tutorials',
-    label: '实战教程',
-    shortLabel: '教程',
-    description: '从 Prompt、Skill 到组织知识库与自动化工作流，拿来就能跑的中文实战指南。',
+  components: {
+    key: 'components',
+    label: '组件库推荐',
+    shortLabel: '组件库',
+    description: '精选高颜值、好上手的前端与 AI 应用组件库、UI 套件和开发工具，帮你少造轮子。',
   },
 };
 
@@ -33,9 +33,9 @@ export const CATEGORY_LIST: CategoryMeta[] = Object.values(CATEGORIES);
 export const SITE = {
   name: 'AI 脉搏',
   englishName: 'AI Pulse',
-  tagline: '面向中文用户的 AI 论文速递、前沿资讯与实战教程',
+  tagline: 'AI 论文速递、个人实战心得与精选组件库推荐',
   description:
-    '持续追踪最新 AI 论文（聚焦 Agent Skill 优化与组织知识库）、主流模型更新与可落地的中文实战教程，帮你在信息噪音中抓住真正有用的变化。',
+    '持续追踪最新 AI 论文（聚焦 Agent Skill 优化与组织知识库），分享一线实践心得，并精选高效率开发与 UI 组件库。',
   lang: 'zh-CN',
   siteUrl: (import.meta.env.PUBLIC_SITE_URL || 'https://ai-pulse.pages.dev').replace(/\/$/, ''),
   xHandle: (import.meta.env.PUBLIC_X_HANDLE || 'liq1035355').replace(/^@/, '').trim(),

@@ -22,7 +22,7 @@ const posts = (await getCollection('posts', ({ data }) => !data.draft && data.ta
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 ---
 
-<BaseLayout title={`标签：#${tag}`} description={`包含标签 #${tag} 的全部 AI 论文速递、前沿资讯与教程。`}>
+<BaseLayout title={`标签：#${tag}`} description={`包含标签 #${tag} 的全部 AI 论文速递、心得与组件库推荐。`}>
   <section class="hero" style="padding: 24px 28px; margin-bottom: 28px;">
     <div class="hero-badge">专题标签</div>
     <h1>#{tag}</h1>

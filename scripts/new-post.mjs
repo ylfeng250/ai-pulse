@@ -8,14 +8,14 @@ const categoryArg = args.find((a) => a.startsWith('--category='));
 const slugArg = args.find((a) => a.startsWith('--slug='));
 
 if (!title) {
-  console.error('用法: npm run new-post -- "文章标题" [--category=papers|news|tutorials] [--slug=my-post-slug]');
+  console.error('用法: npm run new-post -- "文章标题" [--category=papers|notes|components] [--slug=my-post-slug]');
   process.exit(1);
 }
 
-const allowed = new Set(['papers', 'news', 'tutorials']);
+const allowed = new Set(['papers', 'notes', 'components']);
 const category = categoryArg ? categoryArg.split('=')[1] : 'papers';
 if (!allowed.has(category)) {
-  console.error(`无效分类: ${category}，可选值: papers | news | tutorials`);
+  console.error(`无效分类: ${category}，可选值: papers | notes | components`);
   process.exit(1);
 }
 
