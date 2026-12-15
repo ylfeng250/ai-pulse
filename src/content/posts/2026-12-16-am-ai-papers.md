@@ -2,7 +2,7 @@
 title: "AI 论文速递（2026-12-16 上午）：按需 Skill 路由、35 倍省 Token 演化与知识库可信治理"
 description: "本期精选 5 篇最新 AI 论文，聚焦长周期 Agent 并行上下文与按需 Skill 路由、35.7 倍降本 Skill 演化、eBay 生产级 MCP 工具治理，以及长期记忆彻底遗忘与知识图谱降本质检。"
 pubDate: 2026-12-16
-category: news
+category: papers
 tags:
   - AI论文
   - Skill优化
