@@ -3,42 +3,53 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE } from '../site.config';
 ---
 
-<BaseLayout title="关于本站" description={`了解 ${SITE.name} 的定位、内容筛选标准与更新方式。`}>
+<BaseLayout title="关于本站" description={`了解 ${SITE.name}（${SITE.englishName}）的内容定位、筛选标准与联系方式。`}>
   <article class="page-card prose">
     <h1>关于 {SITE.name}（{SITE.englishName}）</h1>
     <p>
-      <strong>{SITE.name}</strong> 是一个面向中文读者的独立 AI 内容实验站，专注于整理全球范围内真正值得关注的
-      AI 前沿资讯、实用效率工具实测，以及可以直接照着上手的工作流教程。
+      <strong>{SITE.name}</strong> 是一个面向中文读者的独立 AI 内容站，专注追踪全球 AI
+      前沿动态、效率工具实测与可落地的工作流教程。
+    </p>
+    <p>
+      AI 行业每天都有大量新模型、新产品和营销消息刷屏，但真正值得投入时间研究和付费使用的只占少数。我们希望做一个高信噪比的中文整理站点：帮你过滤掉情绪化标题党与二手搬运，把真正有价值的更新、工具对比与实操步骤沉淀下来。
     </p>
 
-    <h2>我们关注什么</h2>
+    <h2>这里会持续更新什么</h2>
     <ul>
-      <li><strong>前沿资讯</strong>：筛选主流模型发布、开源社区热点与行业趋势，去掉标题党，只留核心事实和影响判断。</li>
-      <li><strong>工具评测</strong>：以真实使用场景对比不同 AI 工具的优缺点、定价策略与替代方案，避免盲目付费。</li>
-      <li><strong>实战教程</strong>：分享可复用的 Prompt 思路、自动化脚本、AI 编程与信息整理工作流。</li>
+      <li>
+        <strong>前沿资讯</strong>：紧跟海外一手模型发布、开源项目与行业变化，提炼关键事实与实际影响，不追无意义的噱头。
+      </li>
+      <li>
+        <strong>工具评测</strong>：从真实日常使用场景出发，对比不同 AI 产品的能力边界、定价性价比与替代方案，减少踩坑和重复订阅。
+      </li>
+      <li>
+        <strong>实战教程</strong>：分享能够直接复用的工作流、提示词思路、AI 编程与信息整理方案，强调拿来就能用。
+      </li>
     </ul>
 
-    <h2>内容原则</h2>
-    <p>
-      本站所有文章均基于一手官方文档、开源项目仓库与实际测试整理撰写，不进行无脑搬运或批量采集。若文章引用了外部项目或新闻来源，都会在文末注明出处。
-    </p>
+    <h2>我们的写作原则</h2>
+    <ul>
+      <li><strong>一手优先</strong>：优先依据官方文档、原始发布说明与真实上手体验整理，不做机械采集或洗稿。</li>
+      <li><strong>标注出处</strong>：文章涉及外部研究、工具或开源项目时，尽量附上原始参考链接，方便读者进一步查证。</li>
+      <li><strong>持续修正</strong>：AI 工具价格与功能变化很快，我们会不定期更新旧文内容，也欢迎读者来信指正。</li>
+    </ul>
 
-    <h2>如何订阅与交流</h2>
+    <h2>订阅与联系</h2>
     <p>
-      你可以通过 <a href="/rss.xml">RSS</a> 订阅最新更新
+      你可以通过 <a href="/rss.xml">RSS</a> 订阅本站最新文章
       {
-        SITE.xHandle ? (
+        SITE.xHandle && (
           <>
-            ，也可以在 X 上关注{' '}
+            ，或在 X 上关注{' '}
             <a href={`https://x.com/${SITE.xHandle}`} target="_blank" rel="noopener noreferrer">
               @{SITE.xHandle}
-            </a>{' '}
-            参与日常讨论。
+            </a>
           </>
-        ) : (
-          <>，或通过 <a href="/contact/">联系我们</a> 页面与站长交流。</>
         )
       }
+      。如果你有内容建议、工具推荐、版权核实或合作交流，欢迎直接发邮件至{' '}
+      <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>，或前往{' '}
+      <a href="/contact/">联系我们</a> 页面查看详情。
     </p>
   </article>
 </BaseLayout>

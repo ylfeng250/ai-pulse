@@ -3,13 +3,20 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE } from '../site.config';
 ---
 
-<BaseLayout title="联系我们" description={`与 ${SITE.name} 联系：内容纠错、工具推荐、投稿与合作。`}>
+<BaseLayout title="联系我们" description={`与 ${SITE.name} 联系：内容纠错、工具推荐、版权核实与合作交流。`}>
   <article class="page-card prose">
     <h1>联系我们（Contact）</h1>
     <p>
-      如果你发现了文章中的信息疏漏、有值得实测的 AI 工具推荐，或希望就内容合作、广告投放与我们沟通，欢迎通过以下方式联系：
+      欢迎与 <strong>{SITE.name}</strong> 取得联系。如果你有以下需求，请随时发邮件给我们：
     </p>
 
+    <ul>
+      <li>文章内容纠错、过时价格或功能信息反馈</li>
+      <li>值得实测的 AI 工具、开源项目或实战工作流推荐</li>
+      <li>版权引用核实、内容授权或商务合作交流</li>
+    </ul>
+
+    <h2>联系方式</h2>
     <ul>
       <li>
         <strong>电子邮箱</strong>：
@@ -25,18 +32,8 @@ import { SITE } from '../site.config';
           </li>
         )
       }
-      <li>
-        <strong>GitHub 仓库</strong>：
-        <a
-          href="https://github.com/ylfeng250/ai-pulse"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          github.com/ylfeng250/ai-pulse
-        </a>
-      </li>
     </ul>
 
-    <p>通常会在 1~3 个工作日内回复邮件。</p>
+    <p>收到邮件后通常会在 1~3 个工作日内回复。</p>
   </article>
 </BaseLayout>

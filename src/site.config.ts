@@ -39,7 +39,7 @@ export const SITE = {
   lang: 'zh-CN',
   siteUrl: (import.meta.env.PUBLIC_SITE_URL || 'https://ai-pulse.pages.dev').replace(/\/$/, ''),
   xHandle: (import.meta.env.PUBLIC_X_HANDLE || '').replace(/^@/, '').trim(),
-  contactEmail: (import.meta.env.PUBLIC_CONTACT_EMAIL || 'contact@example.com').trim(),
+  contactEmail: (import.meta.env.PUBLIC_CONTACT_EMAIL || '250liuqi@gmail.com').trim(),
   analytics: {
     cfToken: (import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN || '').trim(),
     gaId: (import.meta.env.PUBLIC_GA_MEASUREMENT_ID || '').trim(),
