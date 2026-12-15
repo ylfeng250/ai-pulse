@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Floating UI 边界翻转与防裁切交互演示</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --pop-bg: #0f172a;
+      --pop-text: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-height: 440px;
+      padding: 12px;
+      gap: 10px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: #f1f5f9;
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .seg button.active {
+      background: var(--card);
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .seg button.active.naive {
+      color: var(--danger);
+    }
+
+    select, .reset-btn {
+      font-size: 12px;
+      padding: 5px 8px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .reset-btn:hover {
+      background: #f1f5f9;
+    }
+
+    .status {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1e40af;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .badge.naive {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .viewport-box {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      background:
+        radial-gradient(#cbd5e1 1px, transparent 1px) 0 0 / 18px 18px,
+        #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .canvas {
+      position: relative;
+      width: 960px;
+      height: 540px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hint {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px dashed #cbd5e1;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .anchor-btn {
+      padding: 10px 18px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .anchor-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .anchor-btn:active {
+      transform: scale(0.98);
+    }
+
+    .floating {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: max-content;
+      max-width: 240px;
+      background: var(--pop-bg);
+      color: var(--pop-text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.5;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+      z-index: 20;
+    }
+
+    .floating strong {
+      display: block;
+      font-size: 12.5px;
+      margin-bottom: 2px;
+      color: #93c5fd;
+    }
+
+    .floating.naive strong {
+      color: #fca5a5;
+    }
+
+    .arrow {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      background: var(--pop-bg);
+      transform: rotate(45deg);
+    }
+
+    .footer-tip {
+      font-size: 11.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="toolbar">
+      <div class="controls">
+        <div class="seg" role="group" aria-label="定位模式切换">
+          <button id="modeFloating" class="active" type="button">Floating UI（自动防裁切）</button>
+          <button id="modeNaive" type="button">裸写定位（易翻车）</button>
+        </div>
+        <select id="placementSelect" aria-label="期望弹出方向">
+          <option value="top" selected>期望：上方 (top)</option>
+          <option value="bottom">期望：下方 (bottom)</option>
+          <option value="left">期望：左侧 (left)</option>
+          <option value="right">期望：右侧 (right)</option>
+        </select>
+        <button id="resetBtn" class="reset-btn" type="button">居中重置</button>
+      </div>
+      <div class="status">
+        <span>实际方向：</span>
+        <span id="placementBadge" class="badge">top</span>
+      </div>
+    </div>
+
+    <div id="viewportBox" class="viewport-box">
+      <div class="canvas">
+        <div class="hint">↕ ↔ 拖动手柄或滚动此画布，把按钮贴近四边观察浮层变化</div>
+        <button id="anchorBtn" class="anchor-btn" type="button">目标按钮（点击切换显隐）</button>
+        <div id="popover" class="floating" role="tooltip">
+          <strong id="popTitle">Floating UI 托管中</strong>
+          <span id="popDesc">滚动到边缘时自动 flip 翻转 + shift 偏移 + 箭头跟随，绝不被容器裁切。</span>
+          <div id="arrow" class="arrow"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-tip">提示：切到「裸写定位」再往上或左右滚动，可直观看到硬编码 top/left 导致的裁切翻车。</div>
+  </div>
+
+  <script type="module">
+    import {
+      computePosition,
+      autoUpdate,
+      offset,
+      flip,
+      shift,
+      arrow,
+    } from 'https://cdn.jsdelivr.net/npm/@floating-ui/dom@1.8.0/+esm';
+
+    const viewportBox = document.getElementById('viewportBox');
+    const anchorBtn = document.getElementById('anchorBtn');
+    const popover = document.getElementById('popover');
+    const arrowEl = document.getElementById('arrow');
+    const modeFloatingBtn = document.getElementById('modeFloating');
+    const modeNaiveBtn = document.getElementById('modeNaive');
+    const placementSelect = document.getElementById('placementSelect');
+    const placementBadge = document.getElementById('placementBadge');
+    const popTitle = document.getElementById('popTitle');
+    const popDesc = document.getElementById('popDesc');
+    const resetBtn = document.getElementById('resetBtn');
+
+    let mode = 'floating';
+    let visible = true;
+    let cleanup = null;
+
+    function centerCanvas() {
+      viewportBox.scrollLeft = (viewportBox.scrollWidth - viewportBox.clientWidth) / 2;
+      viewportBox.scrollTop = (viewportBox.scrollHeight - viewportBox.clientHeight) / 2;
+    }
+
+    function updatePosition() {
+      if (!visible) return;
+
+      const desired = placementSelect.value;
+      const middleware =
+        mode === 'floating'
+          ? [
+              offset(10),
+              flip({ boundary: viewportBox, padding: 8 }),
+              shift({ boundary: viewportBox, padding: 10 }),
+              arrow({ element: arrowEl, padding: 8 }),
+            ]
+          : [offset(10), arrow({ element: arrowEl, padding: 8 })];
+
+      computePosition(anchorBtn, popover, {
+        placement: desired,
+        middleware,
+      }).then(({ x, y, placement, middlewareData }) => {
+        Object.assign(popover.style, {
+          left: `${Math.round(x)}px`,
+          top: `${Math.round(y)}px`,
+        });
+
+        placementBadge.textContent = mode === 'floating' ? placement : `${placement} (硬编码)`;
+        placementBadge.classList.toggle('naive', mode === 'naive');
+        popover.classList.toggle('naive', mode === 'naive');
+
+        if (middlewareData.arrow) {
+          const { x: ax, y: ay } = middlewareData.arrow;
+          const side = placement.split('-')[0];
+          const staticSide = { top: 'bottom', right: 'left', bottom: 'top', left: 'right' }[side];
+          Object.assign(arrowEl.style, {
+            left: ax != null ? `${Math.round(ax)}px` : '',
+            top: ay != null ? `${Math.round(ay)}px` : '',
+            right: '',
+            bottom: '',
+            [staticSide]: '-5px',
+          });
+        }
+      });
+    }
+
+    function startAutoUpdate() {
+      if (cleanup) cleanup();
+      cleanup = autoUpdate(anchorBtn, popover, updatePosition);
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      modeFloatingBtn.classList.toggle('active', mode === 'floating');
+      modeNaiveBtn.classList.toggle('active', mode === 'naive');
+      modeNaiveBtn.classList.toggle('naive', mode === 'naive');
+      if (mode === 'floating') {
+        popTitle.textContent = 'Floating UI 托管中';
+        popDesc.textContent = '滚动到边缘时自动 flip 翻转 + shift 偏移 + 箭头跟随，绝不被容器裁切。';
+      } else {
+        popTitle.textContent = '裸写定位（无 flip / shift）';
+        popDesc.textContent = '继续向边缘滚动，浮层将直接冲出边界被容器裁切，箭头也不再自适应。';
+      }
+      updatePosition();
+    }
+
+    modeFloatingBtn.addEventListener('click', () => setMode('floating'));
+    modeNaiveBtn.addEventListener('click', () => setMode('naive'));
+    placementSelect.addEventListener('change', updatePosition);
+    resetBtn.addEventListener('click', () => {
+      centerCanvas();
+      updatePosition();
+    });
+
+    anchorBtn.addEventListener('click', () => {
+      visible = !visible;
+      popover.style.display = visible ? 'block' : 'none';
+      if (visible) {
+        startAutoUpdate();
+      } else if (cleanup) {
+        cleanup();
+        cleanup = null;
+      }
+    });
+
+    centerCanvas();
+    startAutoUpdate();
+  </script>
+</body>
+</html>
