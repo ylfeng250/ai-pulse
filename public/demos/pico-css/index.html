@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pico CSS 语义化样式与边界状态演示</title>
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css"
+  />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-height: 440px;
+      padding: 10px 12px;
+      gap: 8px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 7px 10px;
+      flex-shrink: 0;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: #f1f5f9;
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .seg button.active {
+      background: #ffffff;
+      color: #2563eb;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .seg button.active.naive {
+      color: #dc2626;
+    }
+
+    .theme-btn {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      background: #ffffff;
+      color: #0f172a;
+      cursor: pointer;
+    }
+
+    .theme-btn:hover {
+      background: #f8fafc;
+    }
+
+    .status {
+      font-size: 12px;
+      color: #475569;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1e40af;
+      font-weight: 600;
+      font-size: 11px;
+    }
+
+    .badge.naive {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .preview-shell {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #ffffff;
+    }
+
+    .preview-shell.is-pico-dark {
+      background: #13171f;
+      border-color: #2d3748;
+    }
+
+    #previewRoot.pico {
+      padding: 12px 14px;
+      --pico-font-size: 14px;
+      --pico-spacing: 0.75rem;
+    }
+
+    #previewRoot.pico article {
+      margin-bottom: 0;
+    }
+
+    #previewRoot.pico details {
+      margin-top: 8px;
+      margin-bottom: 8px;
+    }
+
+    /* 模拟 Coding Agent 常见裸写 CSS 翻车现场：缺暗色适配、无 aria 状态、无响应式栅格 */
+    #previewRoot.naive {
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.4;
+      color: #222;
+      background: #fff;
+    }
+
+    #previewRoot.naive.naive-dark {
+      background: #111827;
+      /* 故意忘记改文字和输入框颜色，模拟硬编码颜色在深色模式下翻车 */
+    }
+
+    #previewRoot.naive article {
+      border: 1px solid #ddd;
+      padding: 12px;
+    }
+
+    #previewRoot.naive input,
+    #previewRoot.naive select {
+      display: block;
+      margin-top: 4px;
+      margin-bottom: 6px;
+      padding: 4px 6px;
+      border: 1px solid #999;
+      outline: none;
+    }
+
+    #previewRoot.naive button {
+      padding: 5px 10px;
+      margin-right: 6px;
+      cursor: pointer;
+    }
+
+    #previewRoot.naive small {
+      display: block;
+      color: #666;
+      margin-bottom: 8px;
+    }
+
+    #previewRoot.naive dialog {
+      padding: 12px;
+    }
+
+    .footer-tip {
+      font-size: 11px;
+      color: #64748b;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="toolbar">
+      <div class="controls">
+        <div class="seg" role="group" aria-label="样式模式切换">
+          <button id="modePico" class="active" type="button">Pico CSS 语义接管</button>
+          <button id="modeNaive" type="button">Agent 裸写样式</button>
+        </div>
+        <button id="themeToggle" class="theme-btn" type="button">切换深色 (dark)</button>
+      </div>
+      <div class="status">
+        <span>当前：</span>
+        <span id="modeBadge" class="badge">0 行手写业务 CSS</span>
+      </div>
+    </div>
+
+    <div id="previewShell" class="preview-shell">
+      <section id="previewRoot" class="pico" data-theme="light">
+        <article>
+          <form id="demoForm" novalidate>
+            <div class="grid">
+              <label>
+                工作邮箱（实时 aria-invalid 校验）
+                <input
+                  id="emailInput"
+                  type="email"
+                  value="agent-dev"
+                  aria-invalid="true"
+                  aria-describedby="emailHelp"
+                  placeholder="name@company.com"
+                />
+                <small id="emailHelp">当前格式无效：Pico 自动渲染红色边框与校验图标。</small>
+              </label>
+
+              <label>
+                默认环境
+                <select id="envSelect">
+                  <option value="prod">Production（生产）</option>
+                  <option value="staging">Staging（预发）</option>
+                </select>
+                <small>下拉框与输入框等高对齐，移动端自动单列堆叠。</small>
+              </label>
+            </div>
+
+            <div role="group">
+              <button id="submitBtn" type="submit">保存配置（测试 aria-busy）</button>
+              <button id="openModalBtn" type="button" class="secondary outline">打开 &lt;dialog&gt; 弹窗</button>
+            </div>
+          </form>
+
+          <details>
+            <summary>为什么无需手写手风琴与弹窗 CSS？</summary>
+            <p style="margin-bottom:0;">
+              原生 <code>&lt;details&gt;</code> 与 <code>&lt;dialog&gt;</code> 自带键盘回车、ESC 关闭与焦点回退，Pico CSS 负责补齐跨浏览器一致的视觉外观、深浅色变量与焦点环。
+            </p>
+          </details>
+        </article>
+
+        <dialog id="confirmDialog">
+          <article>
+            <header>
+              <button id="closeXBtn" aria-label="关闭弹窗" rel="prev"></button>
+              <p><strong>原生 &lt;dialog&gt; 确认框</strong></p>
+            </header>
+            <p>
+              调用 <code>dialog.showModal()</code> 后自动获得遮罩模糊、Top Layer 层级、ESC 关闭与焦点限制，无需维护 <code>z-index</code>。
+            </p>
+            <footer>
+              <button id="cancelDialogBtn" class="secondary" type="button">取消</button>
+              <button id="confirmDialogBtn" type="button">确认同步</button>
+            </footer>
+          </article>
+        </dialog>
+      </section>
+    </div>
+
+    <div class="footer-tip">
+      试试：1) 输入合法邮箱观察 <code>aria-invalid</code> 变绿；2) 点击提交体验 <code>aria-busy</code> 加载态；3) 切到「裸写样式 + 深色」看对比度与表单状态如何崩坏。
+    </div>
+  </div>
+
+  <script>
+    const previewShell = document.getElementById('previewShell');
+    const previewRoot = document.getElementById('previewRoot');
+    const modePicoBtn = document.getElementById('modePico');
+    const modeNaiveBtn = document.getElementById('modeNaive');
+    const themeToggleBtn = document.getElementById('themeToggle');
+    const modeBadge = document.getElementById('modeBadge');
+    const emailInput = document.getElementById('emailInput');
+    const emailHelp = document.getElementById('emailHelp');
+    const demoForm = document.getElementById('demoForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const openModalBtn = document.getElementById('openModalBtn');
+    const confirmDialog = document.getElementById('confirmDialog');
+    const closeXBtn = document.getElementById('closeXBtn');
+    const cancelDialogBtn = document.getElementById('cancelDialogBtn');
+    const confirmDialogBtn = document.getElementById('confirmDialogBtn');
+
+    let mode = 'pico';
+    let theme = 'light';
+    let busyTimer = null;
+
+    function syncUI() {
+      const isPico = mode === 'pico';
+      modePicoBtn.classList.toggle('active', isPico);
+      modeNaiveBtn.classList.toggle('active', !isPico);
+      modeNaiveBtn.classList.toggle('naive', !isPico);
+
+      previewRoot.classList.toggle('pico', isPico);
+      previewRoot.classList.toggle('naive', !isPico);
+      previewRoot.classList.toggle('naive-dark', !isPico && theme === 'dark');
+
+      if (isPico) {
+        previewRoot.setAttribute('data-theme', theme);
+        previewShell.classList.toggle('is-pico-dark', theme === 'dark');
+        modeBadge.textContent = '0 行手写业务 CSS';
+        modeBadge.classList.remove('naive');
+      } else {
+        previewRoot.removeAttribute('data-theme');
+        previewShell.classList.remove('is-pico-dark');
+        modeBadge.textContent = '缺语义状态 & 暗色翻车';
+        modeBadge.classList.add('naive');
+      }
+
+      themeToggleBtn.textContent = theme === 'light' ? '切换深色 (dark)' : '切换浅色 (light)';
+    }
+
+    function validateEmail() {
+      const val = emailInput.value.trim();
+      const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+      emailInput.setAttribute('aria-invalid', valid ? 'false' : 'true');
+      emailHelp.textContent = valid
+        ? '格式合法（aria-invalid="false"）：自动切换通过状态。'
+        : '当前格式无效（aria-invalid="true"）：Pico 自动渲染错误边框与提示。';
+    }
+
+    modePicoBtn.addEventListener('click', () => {
+      mode = 'pico';
+      syncUI();
+    });
+
+    modeNaiveBtn.addEventListener('click', () => {
+      mode = 'naive';
+      syncUI();
+    });
+
+    themeToggleBtn.addEventListener('click', () => {
+      theme = theme === 'light' ? 'dark' : 'light';
+      syncUI();
+    });
+
+    emailInput.addEventListener('input', validateEmail);
+
+    demoForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      validateEmail();
+      if (busyTimer) clearTimeout(busyTimer);
+      submitBtn.setAttribute('aria-busy', 'true');
+      submitBtn.textContent = '提交中...';
+      busyTimer = setTimeout(() => {
+        submitBtn.removeAttribute('aria-busy');
+        submitBtn.textContent = '已保存（点击可再试）';
+      }, 1100);
+    });
+
+    openModalBtn.addEventListener('click', () => {
+      confirmDialog.showModal();
+    });
+
+    [closeXBtn, cancelDialogBtn, confirmDialogBtn].forEach((btn) => {
+      btn.addEventListener('click', () => confirmDialog.close());
+    });
+
+    confirmDialog.addEventListener('click', (e) => {
+      if (e.target === confirmDialog) {
+        confirmDialog.close();
+      }
+    });
+
+    syncUI();
+  </script>
+</body>
+</html>
