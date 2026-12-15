@@ -70,8 +70,18 @@ const featuredPosts = allPosts.filter((p) => p.data.featured);
     <div class="section-header">
       <h2 class="section-title">最新发布</h2>
     </div>
-    <div class="posts-grid">
-      {allPosts.map((post) => <PostCard post={post} />)}
-    </div>
+    {
+      allPosts.length > 0 ? (
+        <div class="posts-grid">
+          {allPosts.map((post) => (
+            <PostCard post={post} />
+          ))}
+        </div>
+      ) : (
+        <p style="color: var(--text-muted); padding: 12px 0;">
+          首期精选内容正在整理中，欢迎先订阅 <a href="/rss.xml">RSS</a>，敬请期待。
+        </p>
+      )
+    }
   </section>
 </BaseLayout>
