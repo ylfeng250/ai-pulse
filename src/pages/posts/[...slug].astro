@@ -1,0 +1,173 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostCard from '../../components/PostCard.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import { CATEGORIES, SITE, estimateReadingMinutes, formatDate } from '../../site.config';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('posts', ({ data }) => !data.draft);
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content, headings } = await render(post);
+const category = CATEGORIES[post.data.category];
+const minutes = estimateReadingMinutes(post.body || '');
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+
+const postUrl = new URL(`/posts/${post.id}/`, SITE.siteUrl).toString();
+const shareText = encodeURIComponent(
+  `${post.data.xHook || post.data.title} — ${SITE.name}`,
+);
+const xShareUrl = `https://x.com/intent/tweet?text=${shareText}&url=${encodeURIComponent(postUrl)}`;
+
+const allPosts = (await getCollection('posts', ({ data }) => !data.draft))
+  .filter((p) => p.id !== post.id)
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+const relatedPosts = allPosts
+  .sort((a, b) => {
+    const aSame = a.data.category === post.data.category ? 1 : 0;
+    const bSame = b.data.category === post.data.category ? 1 : 0;
+    return bSame - aSame;
+  })
+  .slice(0, 3);
+
+const articleJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: post.data.title,
+  description: post.data.description,
+  datePublished: post.data.pubDate.toISOString(),
+  dateModified: (post.data.updatedDate || post.data.pubDate).toISOString(),
+  inLanguage: SITE.lang,
+  mainEntityOfPage: postUrl,
+  author: {
+    '@type': 'Organization',
+    name: SITE.name,
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: SITE.name,
+  },
+};
+---
+
+<BaseLayout
+  title={post.data.title}
+  description={post.data.description}
+  ogType="article"
+  ogImage={post.data.coverImage || '/og-default.png'}
+  pubDate={post.data.pubDate}
+  updatedDate={post.data.updatedDate}
+  activePath={`/category/${category.key}/`}
+  jsonLd={articleJsonLd}
+>
+  <article class="article-wrap">
+    <div class="article-surface">
+      <header class="article-header">
+        <div class="post-meta">
+          <a class={`badge badge-${category.key}`} href={`/category/${category.key}/`}>
+            {category.label}
+          </a>
+          <time datetime={post.data.pubDate.toISOString()}>
+            发布于 {formatDate(post.data.pubDate)}
+          </time>
+          {
+            post.data.updatedDate && (
+              <span>· 更新于 {formatDate(post.data.updatedDate)}</span>
+            )
+          }
+          <span>· 约 {minutes} 分钟阅读</span>
+        </div>
+
+        <h1>{post.data.title}</h1>
+        <p class="article-lead">{post.data.description}</p>
+
+        {
+          post.data.tags.length > 0 && (
+            <div class="tag-list">
+              {post.data.tags.map((tag) => (
+                <a class="tag" href={`/tags/${encodeURIComponent(tag)}/`}>
+                  #{tag}
+                </a>
+              ))}
+            </div>
+          )
+        }
+      </header>
+
+      {
+        tocHeadings.length >= 2 && (
+          <nav class="toc-box" aria-label="文章目录">
+            <p class="toc-title">本文目录</p>
+            <ul class="toc-list">
+              {tocHeadings.map((h) => (
+                <li style={h.depth === 3 ? 'margin-left: 14px;' : ''}>
+                  <a href={`#${h.slug}`}>{h.text}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )
+      }
+
+      <div class="prose">
+        <Content />
+      </div>
+
+      {
+        post.data.sourceUrl && (
+          <p style="margin-top: 24px; font-size: 0.9rem; color: var(--text-muted);">
+            参考来源：
+            <a href={post.data.sourceUrl} target="_blank" rel="noopener noreferrer nofollow">
+              {post.data.sourceUrl}
+            </a>
+          </p>
+        )
+      }
+
+      <AdSlot />
+
+      <div class="share-box">
+        <p>觉得这篇内容有帮助？欢迎转发给同样关注 AI 提效的朋友，或在 X 上一起讨论。</p>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <a class="btn btn-primary" href={xShareUrl} target="_blank" rel="noopener noreferrer">
+            分享到 X
+          </a>
+          {
+            SITE.xHandle && (
+              <a
+                class="btn btn-secondary"
+                href={`https://x.com/${SITE.xHandle}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                关注 @{SITE.xHandle}
+              </a>
+            )
+          }
+        </div>
+      </div>
+    </div>
+
+    {
+      relatedPosts.length > 0 && (
+        <section class="related-section">
+          <div class="section-header">
+            <h2 class="section-title">继续阅读</h2>
+          </div>
+          <div class="posts-grid">
+            {relatedPosts.map((item) => (
+              <PostCard post={item} />
+            ))}
+          </div>
+        </section>
+      )
+    }
+  </article>
+</BaseLayout>

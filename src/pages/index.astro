@@ -1,0 +1,77 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostCard from '../components/PostCard.astro';
+import { CATEGORY_LIST, SITE } from '../site.config';
+
+const allPosts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+
+const featuredPosts = allPosts.filter((p) => p.data.featured);
+---
+
+<BaseLayout activePath="/">
+  <section class="hero">
+    <div class="hero-badge">AI 前沿资讯 · 工具实测 · 实战教程</div>
+    <h1>用最少的时间，抓住真正有用的 AI 变化</h1>
+    <p>
+      {SITE.name}（{SITE.englishName}）持续追踪全球 AI 大模型、开源项目与效率工具，过滤营销噪音，整理面向中文读者的深度实测与可落地工作流。
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="/category/tools/">浏览工具评测</a>
+      <a class="btn btn-secondary" href="/category/tutorials/">看实战教程</a>
+      {
+        SITE.xHandle && (
+          <a
+            class="btn btn-secondary"
+            href={`https://x.com/${SITE.xHandle}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            在 X 上关注 @{SITE.xHandle}
+          </a>
+        )
+      }
+      <a class="btn btn-secondary" href="/rss.xml">RSS 订阅</a>
+    </div>
+  </section>
+
+  <div class="pill-bar" aria-label="栏目快速切换">
+    <a class="pill active" href="/">全部 ({allPosts.length})</a>
+    {
+      CATEGORY_LIST.map((cat) => {
+        const count = allPosts.filter((p) => p.data.category === cat.key).length;
+        return (
+          <a class="pill" href={`/category/${cat.key}/`}>
+            {cat.label} ({count})
+          </a>
+        );
+      })
+    }
+  </div>
+
+  {
+    featuredPosts.length > 0 && (
+      <section style="margin-bottom: 40px;">
+        <div class="section-header">
+          <h2 class="section-title">精选推荐</h2>
+        </div>
+        <div class="posts-grid">
+          {featuredPosts.map((post) => (
+            <PostCard post={post} />
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <section>
+    <div class="section-header">
+      <h2 class="section-title">最新发布</h2>
+    </div>
+    <div class="posts-grid">
+      {allPosts.map((post) => <PostCard post={post} />)}
+    </div>
+  </section>
+</BaseLayout>

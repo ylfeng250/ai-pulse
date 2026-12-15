@@ -1,0 +1,141 @@
+---
+import '../styles/global.css';
+import Analytics from '../components/Analytics.astro';
+import { CATEGORY_LIST, SITE } from '../site.config';
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogType?: 'website' | 'article';
+  ogImage?: string;
+  pubDate?: Date;
+  updatedDate?: Date;
+  activePath?: string;
+  jsonLd?: Record<string, unknown>;
+}
+
+const {
+  title,
+  description = SITE.description,
+  ogType = 'website',
+  ogImage = '/og-default.png',
+  pubDate,
+  updatedDate,
+  activePath = Astro.url.pathname,
+  jsonLd,
+} = Astro.props;
+
+const fullTitle = title ? `${title} · ${SITE.name}` : `${SITE.name} (${SITE.englishName}) — ${SITE.tagline}`;
+const canonicalUrl = new URL(Astro.url.pathname, SITE.siteUrl).toString();
+const ogImageUrl = ogImage.startsWith('http') ? ogImage : new URL(ogImage, SITE.siteUrl).toString();
+
+const defaultJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: SITE.name,
+  alternateName: SITE.englishName,
+  url: SITE.siteUrl,
+  description: SITE.description,
+  inLanguage: SITE.lang,
+};
+
+const structuredData = jsonLd || defaultJsonLd;
+const currentYear = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang={SITE.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE.name} RSS`} href="/rss.xml" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content={ogType} />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    {pubDate && <meta property="article:published_time" content={pubDate.toISOString()} />}
+    {updatedDate && <meta property="article:modified_time" content={updatedDate.toISOString()} />}
+
+    <!-- X (Twitter) Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    {SITE.xHandle && <meta name="twitter:site" content={`@${SITE.xHandle}`} />}
+    {SITE.xHandle && <meta name="twitter:creator" content={`@${SITE.xHandle}`} />}
+
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+    <Analytics />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/">
+          <span class="brand-mark">AI</span>
+          <span>{SITE.name}</span>
+          <span class="brand-sub">{SITE.englishName}</span>
+        </a>
+
+        <nav class="nav-links" aria-label="主导航">
+          <a class={`nav-link ${activePath === '/' ? 'active' : ''}`} href="/">首页</a>
+          {
+            CATEGORY_LIST.map((cat) => {
+              const path = `/category/${cat.key}/`;
+              return (
+                <a class={`nav-link ${activePath.startsWith(path) ? 'active' : ''}`} href={path}>
+                  {cat.label}
+                </a>
+              );
+            })
+          }
+          <a class={`nav-link ${activePath.startsWith('/about') ? 'active' : ''}`} href="/about/">
+            关于
+          </a>
+          {
+            SITE.xHandle && (
+              <a
+                class="nav-x-btn"
+                href={`https://x.com/${SITE.xHandle}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                关注 X
+              </a>
+            )
+          }
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <div class="container">
+        <slot />
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          © {currentYear} {SITE.name} ({SITE.englishName}). 保留所有权利。
+        </div>
+        <div class="footer-links">
+          <a href="/about/">关于本站</a>
+          <a href="/privacy/">隐私政策</a>
+          <a href="/terms/">使用条款</a>
+          <a href="/contact/">联系我们</a>
+          <a href="/rss.xml">RSS</a>
+          <a href="/sitemap-index.xml">站点地图</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

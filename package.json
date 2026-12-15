@@ -1,0 +1,20 @@
+{
+  "name": "ai-pulse",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "new-post": "node scripts/new-post.mjs",
+    "collect": "node scripts/collect-rss.mjs",
+    "x-draft": "node scripts/gen-x-draft.mjs"
+  },
+  "dependencies": {
+    "@astrojs/rss": "^4.0.12",
+    "@astrojs/sitemap": "^3.4.0",
+    "astro": "^5.10.0"
+  }
+}

@@ -1,0 +1,47 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../site.config';
+---
+
+<BaseLayout title="隐私政策" description={`${SITE.name} 的隐私政策、Cookie 使用与第三方服务说明。`}>
+  <article class="page-card prose">
+    <h1>隐私政策（Privacy Policy）</h1>
+    <p>最后更新日期：2026-12-16</p>
+    <p>
+      欢迎访问 <strong>{SITE.name}</strong>（{SITE.siteUrl}）。我们高度重视您的隐私。本页面说明您在访问本站时，我们及第三方服务可能收集的信息类型与用途。
+    </p>
+
+    <h2>1. 访问日志与匿名统计</h2>
+    <p>
+      本站为静态内容网站，不要求用户注册账号，也不主动收集您的姓名、身份证号等个人敏感信息。为了解文章阅读情况并优化网站加载速度，本站可能接入
+      Cloudflare Web Analytics、Google Analytics 或 Microsoft Clarity 等网站分析工具，用于统计页面访问量、来源渠道、设备类型与页面交互热图。
+    </p>
+
+    <h2>2. Cookie 与第三方广告服务（如 Google AdSense）</h2>
+    <p>
+      本站未来或当前可能通过第三方广告服务商（包括但不限于 Google AdSense）展示广告。Google 及其他第三方供应商可能使用 Cookie
+      根据您此前对本站或其他网站的访问记录来投放相关广告。
+    </p>
+    <ul>
+      <li>
+        您可以通过访问{' '}
+        <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">
+          Google 广告设置
+        </a>{' '}
+        停用个性化广告。
+      </li>
+      <li>您也可以在浏览器设置中随时清除或禁用 Cookie，这不会影响您正常阅读本站文章。</li>
+    </ul>
+
+    <h2>3. 外部链接</h2>
+    <p>
+      本站文章常包含指向 GitHub、官方文档、X（Twitter）或其他第三方网站的参考链接。离开本站后，第三方网站的隐私规则不受本政策约束。
+    </p>
+
+    <h2>4. 联系方式</h2>
+    <p>
+      如果您对本隐私政策有任何疑问，请通过邮件联系：
+      <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>。
+    </p>
+  </article>
+</BaseLayout>

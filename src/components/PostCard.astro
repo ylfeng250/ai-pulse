@@ -1,0 +1,41 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { CATEGORIES, estimateReadingMinutes, formatDate } from '../site.config';
+
+interface Props {
+  post: CollectionEntry<'posts'>;
+}
+
+const { post } = Astro.props;
+const category = CATEGORIES[post.data.category];
+const minutes = estimateReadingMinutes(post.body || '');
+const href = `/posts/${post.id}/`;
+---
+
+<article class="post-card">
+  <div class="post-meta">
+    <a class={`badge badge-${category.key}`} href={`/category/${category.key}/`}>
+      {category.label}
+    </a>
+    <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+    <span>· 约 {minutes} 分钟</span>
+  </div>
+
+  <h2 class="post-card-title">
+    <a href={href}>{post.data.title}</a>
+  </h2>
+
+  <p class="post-card-desc">{post.data.description}</p>
+
+  {
+    post.data.tags.length > 0 && (
+      <div class="tag-list">
+        {post.data.tags.slice(0, 4).map((tag) => (
+          <a class="tag" href={`/tags/${encodeURIComponent(tag)}/`}>
+            #{tag}
+          </a>
+        ))}
+      </div>
+    )
+  }
+</article>

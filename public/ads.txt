@@ -1,0 +1,2 @@
+# Google AdSense 审核通过并绑定独立根域名后，将下面这行取消注释并替换为你自己的 pub ID：
+# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0

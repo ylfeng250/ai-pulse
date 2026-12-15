@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="55%" stop-color="#1e3a8a" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)" />
+  <circle cx="1020" cy="120" r="240" fill="#38bdf8" fill-opacity="0.14" />
+  <circle cx="160" cy="540" r="220" fill="#60a5fa" fill-opacity="0.12" />
+  <rect x="88" y="96" width="180" height="44" rx="22" fill="#38bdf8" fill-opacity="0.2" stroke="#7dd3fc" stroke-opacity="0.5" />
+  <text x="178" y="125" fill="#e0f2fe" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif" font-size="22" font-weight="600" text-anchor="middle">AI PULSE</text>
+  <text x="88" y="255" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, Microsoft YaHei, sans-serif" font-size="72" font-weight="800">AI 脉搏</text>
+  <text x="88" y="340" fill="#cbd5e1" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, Microsoft YaHei, sans-serif" font-size="34" font-weight="500">面向中文用户的 AI 前沿资讯、工具评测与实战教程</text>
+  <path d="M88 465h220l38-72 52 128 38-56h120" fill="none" stroke="#38bdf8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

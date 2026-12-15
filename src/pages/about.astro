@@ -1,0 +1,44 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../site.config';
+---
+
+<BaseLayout title="关于本站" description={`了解 ${SITE.name} 的定位、内容筛选标准与更新方式。`}>
+  <article class="page-card prose">
+    <h1>关于 {SITE.name}（{SITE.englishName}）</h1>
+    <p>
+      <strong>{SITE.name}</strong> 是一个面向中文读者的独立 AI 内容实验站，专注于整理全球范围内真正值得关注的
+      AI 前沿资讯、实用效率工具实测，以及可以直接照着上手的工作流教程。
+    </p>
+
+    <h2>我们关注什么</h2>
+    <ul>
+      <li><strong>前沿资讯</strong>：筛选主流模型发布、开源社区热点与行业趋势，去掉标题党，只留核心事实和影响判断。</li>
+      <li><strong>工具评测</strong>：以真实使用场景对比不同 AI 工具的优缺点、定价策略与替代方案，避免盲目付费。</li>
+      <li><strong>实战教程</strong>：分享可复用的 Prompt 思路、自动化脚本、AI 编程与信息整理工作流。</li>
+    </ul>
+
+    <h2>内容原则</h2>
+    <p>
+      本站所有文章均基于一手官方文档、开源项目仓库与实际测试整理撰写，不进行无脑搬运或批量采集。若文章引用了外部项目或新闻来源，都会在文末注明出处。
+    </p>
+
+    <h2>如何订阅与交流</h2>
+    <p>
+      你可以通过 <a href="/rss.xml">RSS</a> 订阅最新更新
+      {
+        SITE.xHandle ? (
+          <>
+            ，也可以在 X 上关注{' '}
+            <a href={`https://x.com/${SITE.xHandle}`} target="_blank" rel="noopener noreferrer">
+              @{SITE.xHandle}
+            </a>{' '}
+            参与日常讨论。
+          </>
+        ) : (
+          <>，或通过 <a href="/contact/">联系我们</a> 页面与站长交流。</>
+        )
+      }
+    </p>
+  </article>
+</BaseLayout>

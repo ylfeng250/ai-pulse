@@ -1,0 +1,32 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../site.config';
+---
+
+<BaseLayout title="使用条款" description={`${SITE.name} 的使用条款与免责声明。`}>
+  <article class="page-card prose">
+    <h1>使用条款与免责声明（Terms of Service）</h1>
+    <p>最后更新日期：2026-12-16</p>
+
+    <h2>1. 内容参考性声明</h2>
+    <p>
+      本站发布的 AI 资讯、工具评测、价格信息与教程均基于发布当时的公开资料与实测整理。AI 领域迭代极快，相关产品的定价、接口政策与功能可能随时变动，请以各官方最新说明为准。
+    </p>
+
+    <h2>2. 知识产权</h2>
+    <p>
+      本站原创文章、整理笔记与页面排版归 {SITE.name} 所有。欢迎在注明出处及原文链接的前提下合理引用；未经许可，请勿整站抓取或冒充原创二次发布。文中所涉第三方产品商标与开源项目版权均归其各自权利人所有。
+    </p>
+
+    <h2>3. 免责声明</h2>
+    <p>
+      本站提供的脚本、配置与工具推荐仅供学习与效率参考，使用前请自行评估安全与合规风险。因使用第三方工具或参考教程导致的直接或间接损失，本站不承担法律责任。
+    </p>
+
+    <h2>4. 条款更新与联系</h2>
+    <p>
+      我们可能随站点发展不定期更新本条款。如有版权核实、内容纠错或其他事宜，请联系：
+      <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>。
+    </p>
+  </article>
+</BaseLayout>

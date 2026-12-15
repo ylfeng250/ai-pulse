@@ -1,0 +1,60 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostCard from '../../components/PostCard.astro';
+import { CATEGORIES, CATEGORY_LIST, type CategoryKey } from '../../site.config';
+
+export function getStaticPaths() {
+  return CATEGORY_LIST.map((cat) => ({
+    params: { category: cat.key },
+    props: { category: cat },
+  }));
+}
+
+const { category } = Astro.props;
+const allPosts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+const posts = allPosts.filter((p) => p.data.category === (category.key as CategoryKey));
+---
+
+<BaseLayout
+  title={category.label}
+  description={category.description}
+  activePath={`/category/${category.key}/`}
+>
+  <section class="hero" style="padding: 26px 28px; margin-bottom: 28px;">
+    <div class="hero-badge">栏目归档</div>
+    <h1>{category.label}</h1>
+    <p style="margin-bottom: 0;">{category.description}</p>
+  </section>
+
+  <div class="pill-bar">
+    <a class="pill" href="/">全部 ({allPosts.length})</a>
+    {
+      CATEGORY_LIST.map((cat) => {
+        const count = allPosts.filter((p) => p.data.category === cat.key).length;
+        return (
+          <a
+            class={`pill ${cat.key === category.key ? 'active' : ''}`}
+            href={`/category/${cat.key}/`}
+          >
+            {cat.label} ({count})
+          </a>
+        );
+      })
+    }
+  </div>
+
+  {
+    posts.length > 0 ? (
+      <div class="posts-grid">
+        {posts.map((post) => (
+          <PostCard post={post} />
+        ))}
+      </div>
+    ) : (
+      <p style="color: var(--text-muted);">该栏目正在整理新内容，敬请期待。</p>
+    )
+  }
+</BaseLayout>
