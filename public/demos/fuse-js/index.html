@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fuse.js 模糊加权检索与安全高亮交互演示</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-height: 440px;
+      padding: 10px 12px;
+      gap: 8px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 7px 10px;
+      flex-shrink: 0;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: #f1f5f9;
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .seg button.active {
+      background: #ffffff;
+      color: #2563eb;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .seg button.active.naive {
+      color: #dc2626;
+    }
+
+    select {
+      font-size: 12px;
+      padding: 4px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      background: #ffffff;
+      color: #0f172a;
+      cursor: pointer;
+    }
+
+    select:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .status {
+      font-size: 12px;
+      color: #475569;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1e40af;
+      font-weight: 600;
+      font-size: 11px;
+    }
+
+    .badge.naive {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .search-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 10px;
+      flex-shrink: 0;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      padding: 6px 10px;
+      font-size: 13px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      outline: none;
+      color: #0f172a;
+      background: #f8fafc;
+    }
+
+    .search-input:focus {
+      border-color: #2563eb;
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .clear-btn {
+      font-size: 12px;
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #475569;
+      cursor: pointer;
+    }
+
+    .clear-btn:hover {
+      background: #f1f5f9;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: #64748b;
+    }
+
+    .chip {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .chip:hover {
+      border-color: #2563eb;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+
+    .results {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-right: 2px;
+    }
+
+    .alert {
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .score-pill {
+      flex-shrink: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+    }
+
+    .score-pill.naive {
+      background: #f1f5f9;
+      color: #475569;
+      border-color: #cbd5e1;
+    }
+
+    .card-summary {
+      font-size: 12px;
+      color: #475569;
+      line-height: 1.45;
+    }
+
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .tag {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #334155;
+    }
+
+    mark {
+      background: #fde047;
+      color: #0f172a;
+      padding: 0 2px;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+
+    .empty {
+      background: #ffffff;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 22px 14px;
+      text-align: center;
+      font-size: 12.5px;
+      color: #64748b;
+      line-height: 1.55;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="toolbar">
+      <div class="controls">
+        <div class="seg" role="tablist" aria-label="检索模式切换">
+          <button id="btn-fuse" class="active" type="button">Fuse.js 加权模糊检索</button>
+          <button id="btn-naive" type="button">Agent 裸写 .includes()</button>
+        </div>
+        <select id="threshold-select" aria-label="容错阈值 threshold">
+          <option value="0.2">threshold: 0.2（偏严格）</option>
+          <option value="0.35" selected>threshold: 0.35（推荐均衡）</option>
+          <option value="0.5">threshold: 0.5（高容错）</option>
+        </select>
+      </div>
+      <div class="status">
+        <span id="status-badge" class="badge">Fuse.js · 命中 8 条</span>
+      </div>
+    </div>
+
+    <div class="search-panel">
+      <div class="search-row">
+        <input
+          id="query-input"
+          class="search-input"
+          type="search"
+          value="raect qury"
+          placeholder="输入关键词测试拼写容错、权重排序或特殊符号..."
+          aria-label="搜索组件或工程方案"
+        />
+        <button id="clear-btn" class="clear-btn" type="button">清空</button>
+      </div>
+      <div class="chips">
+        <span>边界用例：</span>
+        <button class="chip" type="button" data-q="raect qury">raect qury（拼写纠错）</button>
+        <button class="chip" type="button" data-q="C++ [安全]">C++ [安全]（正则元字符）</button>
+        <button class="chip" type="button" data-q="表单校验">表单校验（标题权重优先）</button>
+        <button class="chip" type="button" data-q="焦点陷阱">焦点陷阱（长句任意位置）</button>
+      </div>
+    </div>
+
+    <div id="results" class="results" aria-live="polite"></div>
+  </div>
+
+  <script type="module">
+    import Fuse from 'https://cdn.jsdelivr.net/npm/fuse.js@7/dist/fuse.mjs';
+
+    const DATASET = [
+      {
+        id: 'tanstack-query',
+        title: 'TanStack Query (React Query)',
+        tags: ['异步状态', '缓存去重', 'Engineering'],
+        summary: '处理服务端请求缓存、竞态取消、后台静默刷新与乐观更新，避免手写 useEffect 拉取踩坑。'
+      },
+      {
+        id: 'react-hook-form-zod',
+        title: '表单校验方案：React Hook Form + Zod',
+        tags: ['表单校验', 'Schema', 'TypeScript'],
+        summary: '通过非受控注册与 Zod Schema 推导统一前端表单校验、错误焦点聚焦与类型安全。'
+      },
+      {
+        id: 'radix-ui',
+        title: 'Radix UI Dialog & Popover',
+        tags: ['无障碍 a11y', '焦点陷阱', 'Headless'],
+        summary: '内置完整 WAI-ARIA 属性、ESC 关闭、点击外部收起与严格焦点陷阱，防止弹窗失焦。'
+      },
+      {
+        id: 'wasm-cpp-sandbox',
+        title: 'C++ [安全] WASM 沙箱编译链',
+        tags: ['C++', 'WebAssembly', '安全隔离'],
+        summary: '将音视频编解码与本地解析器编译为隔离模块，并在前端对用户输入执行严格转义过滤。'
+      },
+      {
+        id: 'floating-ui',
+        title: 'Floating UI 浮层定位引擎',
+        tags: ['Tooltip', '边界翻转', '定位'],
+        summary: '自动计算 flip、shift 与 overflow 边界，解决表格与滚动容器内浮层被裁切的问题。'
+      },
+      {
+        id: 'pico-css',
+        title: 'Pico CSS 语义化样式框架',
+        tags: ['轻量样式', '表单校验', 'Dark Mode'],
+        summary: '无需大量自造类名，直接用 HTML5 与 aria-invalid 表达表单校验态与原生弹窗视觉。'
+      },
+      {
+        id: 'cmdk',
+        title: 'cmdk 命令面板组件',
+        tags: ['Command Palette', '键盘导航', 'a11y'],
+        summary: '开箱支持上下键循环、分组筛选与屏幕阅读器播报，适合后台快捷键检索面板。'
+      },
+      {
+        id: 'fuse-js',
+        title: 'Fuse.js 客户端模糊检索',
+        tags: ['模糊搜索', '加权排序', '零依赖'],
+        summary: '基于近似字符串匹配实现拼写容错、多字段权重排序与安全字符索引高亮，不依赖后端索引。'
+      }
+    ];
+
+    const KEYS = [
+      { name: 'title', weight: 2.0 },
+      { name: 'tags', weight: 1.5 },
+      { name: 'summary', weight: 0.5 }
+    ];
+
+    let mode = 'fuse';
+    let threshold = 0.35;
+
+    const btnFuse = document.getElementById('btn-fuse');
+    const btnNaive = document.getElementById('btn-naive');
+    const thresholdSelect = document.getElementById('threshold-select');
+    const queryInput = document.getElementById('query-input');
+    const clearBtn = document.getElementById('clear-btn');
+    const statusBadge = document.getElementById('status-badge');
+    const resultsEl = document.getElementById('results');
+
+    function createHighlightedFragment(text, indices) {
+      const frag = document.createDocumentFragment();
+      if (!indices || indices.length === 0) {
+        frag.appendChild(document.createTextNode(text));
+        return frag;
+      }
+      let cursor = 0;
+      const sorted = [...indices].sort((a, b) => a[0] - b[0]);
+      for (const [start, end] of sorted) {
+        if (start > cursor) {
+          frag.appendChild(document.createTextNode(text.slice(cursor, start)));
+        }
+        if (end >= cursor) {
+          const mark = document.createElement('mark');
+          mark.textContent = text.slice(Math.max(start, cursor), end + 1);
+          frag.appendChild(mark);
+          cursor = end + 1;
+        }
+      }
+      if (cursor < text.length) {
+        frag.appendChild(document.createTextNode(text.slice(cursor)));
+      }
+      return frag;
+    }
+
+    function getFieldIndices(matches, keyName, arrayIndex) {
+      if (!matches) return [];
+      const hit = matches.find(
+        (m) => m.key === keyName && (arrayIndex === undefined || m.refIndex === arrayIndex)
+      );
+      return hit ? hit.indices : [];
+    }
+
+    function checkNaiveRegexError(query) {
+      try {
+        new RegExp(query, 'i');
+        return null;
+      } catch (err) {
+        return err.message;
+      }
+    }
+
+    function render() {
+      const query = queryInput.value.trim();
+      resultsEl.replaceChildren();
+
+      if (!query) {
+        statusBadge.textContent = `${mode === 'fuse' ? 'Fuse.js' : '裸写模式'} · 全部 ${DATASET.length} 条`;
+        statusBadge.className = mode === 'fuse' ? 'badge' : 'badge naive';
+        for (const item of DATASET) {
+          resultsEl.appendChild(buildCard(item, null, null));
+        }
+        return;
+      }
+
+      if (mode === 'fuse') {
+        const fuse = new Fuse(DATASET, {
+          keys: KEYS,
+          threshold,
+          ignoreLocation: true,
+          includeScore: true,
+          includeMatches: true,
+          minMatchCharLength: 2
+        });
+        const hits = fuse.search(query);
+        statusBadge.textContent = `Fuse.js · 命中 ${hits.length} 条`;
+        statusBadge.className = 'badge';
+
+        if (hits.length === 0) {
+          resultsEl.appendChild(
+            buildEmpty(`在 threshold=${threshold} 下未命中，可尝试调高容错阈值或缩短关键词。`)
+          );
+          return;
+        }
+
+        for (const hit of hits) {
+          resultsEl.appendChild(buildCard(hit.item, hit.score, hit.matches));
+        }
+      } else {
+        const regexErr = checkNaiveRegexError(query);
+        if (regexErr) {
+          const alert = document.createElement('div');
+          alert.className = 'alert';
+          alert.textContent = `Agent 常见翻车：若手写 new RegExp("${query}") 做高亮，将直接抛出 SyntaxError（${regexErr}）导致页面白屏。`;
+          resultsEl.appendChild(alert);
+        }
+
+        const q = query.toLowerCase();
+        const hits = DATASET.filter((item) => {
+          return (
+            item.title.toLowerCase().includes(q) ||
+            item.summary.toLowerCase().includes(q) ||
+            item.tags.some((t) => t.toLowerCase().includes(q))
+          );
+        });
+
+        statusBadge.textContent = `裸写模式 · 命中 ${hits.length} 条`;
+        statusBadge.className = 'badge naive';
+
+        if (hits.length === 0) {
+          resultsEl.appendChild(
+            buildEmpty(
+              `String.includes("${query}") 返回 0 条结果：无法容忍拼写误差（如 raect qury），也没有字段权重排序。`
+            )
+          );
+          return;
+        }
+
+        for (const item of hits) {
+          resultsEl.appendChild(buildCard(item, null, null, true));
+        }
+      }
+    }
+
+    function buildEmpty(msg) {
+      const div = document.createElement('div');
+      div.className = 'empty';
+      div.textContent = msg;
+      return div;
+    }
+
+    function buildCard(item, score, matches, isNaive = false) {
+      const card = document.createElement('article');
+      card.className = 'card';
+
+      const head = document.createElement('div');
+      head.className = 'card-head';
+
+      const title = document.createElement('div');
+      title.className = 'card-title';
+      title.appendChild(createHighlightedFragment(item.title, getFieldIndices(matches, 'title')));
+      head.appendChild(title);
+
+      if (typeof score === 'number') {
+        const pill = document.createElement('span');
+        pill.className = 'score-pill';
+        pill.textContent = `score: ${score.toFixed(3)}`;
+        head.appendChild(pill);
+      } else if (isNaive) {
+        const pill = document.createElement('span');
+        pill.className = 'score-pill naive';
+        pill.textContent = '无权重排序';
+        head.appendChild(pill);
+      }
+
+      const summary = document.createElement('div');
+      summary.className = 'card-summary';
+      summary.appendChild(createHighlightedFragment(item.summary, getFieldIndices(matches, 'summary')));
+
+      const tagsWrap = document.createElement('div');
+      tagsWrap.className = 'card-tags';
+      item.tags.forEach((tagText, idx) => {
+        const tag = document.createElement('span');
+        tag.className = 'tag';
+        tag.appendChild(createHighlightedFragment(tagText, getFieldIndices(matches, 'tags', idx)));
+        tagsWrap.appendChild(tag);
+      });
+
+      card.appendChild(head);
+      card.appendChild(summary);
+      card.appendChild(tagsWrap);
+      return card;
+    }
+
+    btnFuse.addEventListener('click', () => {
+      mode = 'fuse';
+      btnFuse.className = 'active';
+      btnNaive.className = '';
+      thresholdSelect.disabled = false;
+      render();
+    });
+
+    btnNaive.addEventListener('click', () => {
+      mode = 'naive';
+      btnFuse.className = '';
+      btnNaive.className = 'active naive';
+      thresholdSelect.disabled = true;
+      render();
+    });
+
+    thresholdSelect.addEventListener('change', (e) => {
+      threshold = Number(e.target.value);
+      render();
+    });
+
+    queryInput.addEventListener('input', render);
+
+    clearBtn.addEventListener('click', () => {
+      queryInput.value = '';
+      queryInput.focus();
+      render();
+    });
+
+    document.querySelectorAll('.chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        queryInput.value = chip.dataset.q || '';
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
