@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SortableJS 拖拽排序与边界交互演示</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --col-bg: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --success: #059669;
+      --warn: #d97706;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-height: 440px;
+      padding: 10px 12px;
+      gap: 8px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      flex-shrink: 0;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: #f1f5f9;
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .seg button.active {
+      background: var(--card);
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .seg button.active.naive {
+      color: var(--danger);
+    }
+
+    .opt-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--text);
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 3px 7px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .opt-label input {
+      margin: 0;
+      accent-color: var(--primary);
+    }
+
+    .opt-label.disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .reset-btn {
+      font-size: 12px;
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .reset-btn:hover {
+      background: #f1f5f9;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1e40af;
+      font-weight: 600;
+      font-size: 11px;
+    }
+
+    .badge.naive {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .board {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--col-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      gap: 6px;
+    }
+
+    .col-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      padding: 0 2px;
+      flex-shrink: 0;
+    }
+
+    .col-count {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 1px 7px;
+    }
+
+    .list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      list-style: none;
+      margin: 0;
+      padding: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .task-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 9px;
+      font-size: 13px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      user-select: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .task-card.is-pinned {
+      background: #fffbeb;
+      border-color: #fde68a;
+    }
+
+    .drag-handle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 24px;
+      border-radius: 5px;
+      color: var(--muted);
+      cursor: grab;
+      flex-shrink: 0;
+      font-size: 13px;
+      letter-spacing: -1px;
+      touch-action: none;
+    }
+
+    .drag-handle:hover {
+      background: #f1f5f9;
+      color: var(--text);
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+
+    .task-card.is-pinned .drag-handle {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .task-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .task-title {
+      font-weight: 600;
+      font-size: 12.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .task-meta {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pin-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: #b45309;
+      background: #fef3c7;
+      padding: 0 5px;
+      border-radius: 4px;
+    }
+
+    .action-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      border-radius: 6px;
+      font-size: 11px;
+      padding: 3px 7px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .action-btn:hover {
+      border-color: #cbd5e1;
+      background: #f1f5f9;
+    }
+
+    .action-btn.done {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+      color: #047857;
+    }
+
+    /* SortableJS 状态类 */
+    .is-ghost {
+      opacity: 0.4;
+      background: var(--primary-soft) !important;
+      border: 1.5px dashed var(--primary) !important;
+    }
+
+    .is-chosen {
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.16);
+      border-color: var(--primary);
+    }
+
+    /* 裸写模式拖拽反馈 */
+    .naive-dragging {
+      opacity: 0.5;
+      border: 1.5px dashed var(--danger);
+    }
+
+    .footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .order-readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--text);
+    }
+
+    .hint-warn {
+      color: var(--danger);
+      font-weight: 500;
+    }
+
+    .hint-ok {
+      color: var(--success);
+      font-weight: 500;
+    }
+
+    @media (max-width: 600px) {
+      .app {
+        padding: 8px;
+        gap: 6px;
+      }
+
+      .board {
+        gap: 6px;
+      }
+
+      .task-card {
+        padding: 6px;
+        gap: 5px;
+      }
+
+      .action-btn {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="toolbar">
+      <div class="controls">
+        <div class="seg" role="tablist" aria-label="拖拽实现模式">
+          <button id="mode-sortable" class="active" type="button">SortableJS 方案</button>
+          <button id="mode-naive" class="naive" type="button">Agent 裸写 HTML5 Drag</button>
+        </div>
+
+        <label class="opt-label" id="wrap-handle">
+          <input type="checkbox" id="opt-handle" checked />
+          限定手柄 (.drag-handle)
+        </label>
+
+        <label class="opt-label" id="wrap-filter">
+          <input type="checkbox" id="opt-filter" checked />
+          锁定置顶项 (filter)
+        </label>
+
+        <button class="reset-btn" id="reset-btn" type="button">重置看板</button>
+      </div>
+
+      <div class="status">
+        <span class="badge" id="status-badge">150ms FLIP · 触控可用</span>
+      </div>
+    </div>
+
+    <div class="board">
+      <section class="column" aria-label="待处理列表">
+        <header class="col-header">
+          <span>待处理（Todo）</span>
+          <span class="col-count" id="todo-count">3</span>
+        </header>
+        <ul class="list" id="todo-list"></ul>
+      </section>
+
+      <section class="column" aria-label="进行中列表">
+        <header class="col-header">
+          <span>进行中（Doing）</span>
+          <span class="col-count" id="doing-count">2</span>
+        </header>
+        <ul class="list" id="doing-list"></ul>
+      </section>
+    </div>
+
+    <div class="footer">
+      <span id="hint-text" class="hint-ok">试试跨列拖拽、拖动「置顶」卡片或点击右侧「标记」按钮</span>
+      <span class="order-readout" id="order-readout">Todo: [T1, T2, T3] | Doing: [T4, T5]</span>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/Sortable.min.js"></script>
+  <script>
+    const INITIAL_DATA = {
+      todo: [
+        { id: 'T1', title: '置顶：修复登录态过期跳转', tag: '安全', pinned: true, marked: false },
+        { id: 'T2', title: '接入 SortableJS 跨列看板', tag: '交互', pinned: false, marked: false },
+        { id: 'T3', title: '补充移动端触控手势测试', tag: '测试', pinned: false, marked: false },
+      ],
+      doing: [
+        { id: 'T4', title: '优化列表 FLIP 动画帧率', tag: '性能', pinned: false, marked: true },
+        { id: 'T5', title: '同步拖拽顺序到后端 API', tag: '接口', pinned: false, marked: false },
+      ],
+    };
+
+    const todoList = document.getElementById('todo-list');
+    const doingList = document.getElementById('doing-list');
+    const todoCount = document.getElementById('todo-count');
+    const doingCount = document.getElementById('doing-count');
+    const orderReadout = document.getElementById('order-readout');
+    const hintText = document.getElementById('hint-text');
+    const statusBadge = document.getElementById('status-badge');
+
+    const btnSortable = document.getElementById('mode-sortable');
+    const btnNaive = document.getElementById('mode-naive');
+    const optHandle = document.getElementById('opt-handle');
+    const optFilter = document.getElementById('opt-filter');
+    const wrapHandle = document.getElementById('wrap-handle');
+    const wrapFilter = document.getElementById('wrap-filter');
+    const resetBtn = document.getElementById('reset-btn');
+
+    let currentMode = 'sortable';
+    let sortables = [];
+    let naiveCleanups = [];
+
+    function createCardElement(item) {
+      const li = document.createElement('li');
+      li.className = 'task-card' + (item.pinned ? ' is-pinned' : '');
+      li.dataset.id = item.id;
+
+      const handle = document.createElement('span');
+      handle.className = 'drag-handle';
+      handle.title = item.pinned ? '置顶项已锁定' : '按住此处拖拽';
+      handle.textContent = '⋮⋮';
+
+      const body = document.createElement('div');
+      body.className = 'task-body';
+
+      const title = document.createElement('div');
+      title.className = 'task-title';
+      title.textContent = item.title;
+
+      const meta = document.createElement('div');
+      meta.className = 'task-meta';
+      if (item.pinned) {
+        const pin = document.createElement('span');
+        pin.className = 'pin-tag';
+        pin.textContent = '置顶锁定';
+        meta.appendChild(pin);
+      }
+      const tag = document.createElement('span');
+      tag.textContent = `#${item.id} · ${item.tag}`;
+      meta.appendChild(tag);
+
+      body.appendChild(title);
+      body.appendChild(meta);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'action-btn' + (item.marked ? ' done' : '');
+      btn.textContent = item.marked ? '已标星' : '标星';
+      btn.addEventListener('click', () => {
+        btn.classList.toggle('done');
+        const active = btn.classList.contains('done');
+        btn.textContent = active ? '已标星' : '标星';
+        setHint(`点击了 ${item.id} 的「${btn.textContent}」按钮（未误触发拖拽）`, false);
+      });
+
+      li.appendChild(handle);
+      li.appendChild(body);
+      li.appendChild(btn);
+      return li;
+    }
+
+    function renderInitialLists() {
+      todoList.innerHTML = '';
+      doingList.innerHTML = '';
+      INITIAL_DATA.todo.forEach((item) => todoList.appendChild(createCardElement(item)));
+      INITIAL_DATA.doing.forEach((item) => doingList.appendChild(createCardElement(item)));
+      updateOrderReadout();
+    }
+
+    function getListIds(ul) {
+      return Array.from(ul.children).map((el) => el.dataset.id);
+    }
+
+    function updateOrderReadout() {
+      const todoIds = sortables[0] ? sortables[0].toArray() : getListIds(todoList);
+      const doingIds = sortables[1] ? sortables[1].toArray() : getListIds(doingList);
+      todoCount.textContent = String(todoIds.length);
+      doingCount.textContent = String(doingIds.length);
+      orderReadout.textContent = `Todo: [${todoIds.join(', ')}] | Doing: [${doingIds.join(', ')}]`;
+    }
+
+    function setHint(text, isWarn) {
+      hintText.textContent = text;
+      hintText.className = isWarn ? 'hint-warn' : 'hint-ok';
+    }
+
+    function teardown() {
+      sortables.forEach((s) => s.destroy());
+      sortables = [];
+      naiveCleanups.forEach((fn) => fn());
+      naiveCleanups = [];
+      Array.from(document.querySelectorAll('.task-card')).forEach((el) => {
+        el.removeAttribute('draggable');
+        el.classList.remove('naive-dragging');
+      });
+    }
+
+    function initSortableMode() {
+      teardown();
+      if (typeof window.Sortable !== 'function') {
+        setHint('SortableJS CDN 加载失败，请检查网络连接', true);
+        return;
+      }
+
+      const useHandle = optHandle.checked;
+      const useFilter = optFilter.checked;
+
+      const options = {
+        group: 'kanban-board',
+        animation: 150,
+        ghostClass: 'is-ghost',
+        chosenClass: 'is-chosen',
+        handle: useHandle ? '.drag-handle' : undefined,
+        filter: useFilter ? '.is-pinned' : undefined,
+        preventOnFilter: false,
+        onMove(evt) {
+          if (useFilter && evt.related && evt.related.classList.contains('is-pinned')) {
+            // 防止把其他卡片插到置顶项之前
+            if (evt.willInsertAfter === false) return false;
+          }
+          return true;
+        },
+        onEnd(evt) {
+          updateOrderReadout();
+          const fromCol = evt.from === todoList ? 'Todo' : 'Doing';
+          const toCol = evt.to === todoList ? 'Todo' : 'Doing';
+          const id = evt.item.dataset.id;
+          if (fromCol !== toCol) {
+            setHint(`已将 ${id} 从 ${fromCol} 跨列移动至 ${toCol}（含平滑过渡）`, false);
+          } else if (evt.oldIndex !== evt.newIndex) {
+            setHint(`已更新 ${toCol} 内 ${id} 顺序：#${evt.oldIndex + 1} → #${evt.newIndex + 1}`, false);
+          }
+        },
+      };
+
+      sortables = [
+        window.Sortable.create(todoList, options),
+        window.Sortable.create(doingList, options),
+      ];
+
+      statusBadge.textContent = '150ms FLIP · 触控可用';
+      statusBadge.className = 'badge';
+      setHint(
+        useHandle
+          ? 'SortableJS 已就绪：仅可通过左侧 ⋮⋮ 手柄拖拽，置顶项已锁定'
+          : '已关闭手柄限制：整张卡片可拖（注意按钮点击仍不受干扰）',
+        false
+      );
+      updateOrderReadout();
+    }
+
+    function initNaiveMode() {
+      teardown();
+      let draggedEl = null;
+
+      const cards = Array.from(document.querySelectorAll('.task-card'));
+      cards.forEach((card) => {
+        // 裸写痛点：必须把整张卡片设为 draggable="true"，导致无法选中文字且容易误触
+        card.setAttribute('draggable', 'true');
+
+        const onDragStart = (e) => {
+          draggedEl = card;
+          card.classList.add('naive-dragging');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', card.dataset.id || '');
+          }
+        };
+
+        const onDragEnd = () => {
+          card.classList.remove('naive-dragging');
+          draggedEl = null;
+          updateOrderReadout();
+        };
+
+        card.addEventListener('dragstart', onDragStart);
+        card.addEventListener('dragend', onDragEnd);
+        naiveCleanups.push(() => {
+          card.removeEventListener('dragstart', onDragStart);
+          card.removeEventListener('dragend', onDragEnd);
+        });
+      });
+
+      [todoList, doingList].forEach((list) => {
+        const onDragOver = (e) => {
+          e.preventDefault();
+          if (!draggedEl) return;
+          const target = e.target.closest('.task-card');
+          if (!target || target === draggedEl) {
+            if (!target && list.children.length === 0) {
+              list.appendChild(draggedEl);
+            }
+            return;
+          }
+          const rect = target.getBoundingClientRect();
+          const after = e.clientY > rect.top + rect.height / 2;
+          // 裸写直接插拔 DOM：无 FLIP 动画，子元素边界频繁抖动，且手机触控完全失效
+          list.insertBefore(draggedEl, after ? target.nextSibling : target);
+        };
+
+        const onDrop = (e) => {
+          e.preventDefault();
+          updateOrderReadout();
+          setHint('裸写缺陷：无过渡动画、手机触控无效、置顶项也被拖乱', true);
+        };
+
+        list.addEventListener('dragover', onDragOver);
+        list.addEventListener('drop', onDrop);
+        naiveCleanups.push(() => {
+          list.removeEventListener('dragover', onDragOver);
+          list.removeEventListener('drop', onDrop);
+        });
+      });
+
+      statusBadge.textContent = '原生 Drag API · 无动画/无触控';
+      statusBadge.className = 'badge naive';
+      setHint('已切换至 Agent 裸写 HTML5 Drag：无动画、不支持手机触控、无视置顶锁', true);
+      updateOrderReadout();
+    }
+
+    function switchMode(mode) {
+      currentMode = mode;
+      const isSortable = mode === 'sortable';
+      btnSortable.classList.toggle('active', isSortable);
+      btnNaive.classList.toggle('active', !isSortable);
+      optHandle.disabled = !isSortable;
+      optFilter.disabled = !isSortable;
+      wrapHandle.classList.toggle('disabled', !isSortable);
+      wrapFilter.classList.toggle('disabled', !isSortable);
+
+      if (isSortable) {
+        initSortableMode();
+      } else {
+        initNaiveMode();
+      }
+    }
+
+    btnSortable.addEventListener('click', () => switchMode('sortable'));
+    btnNaive.addEventListener('click', () => switchMode('naive'));
+    optHandle.addEventListener('change', () => {
+      if (currentMode === 'sortable') initSortableMode();
+    });
+    optFilter.addEventListener('change', () => {
+      if (currentMode === 'sortable') initSortableMode();
+    });
+    resetBtn.addEventListener('click', () => {
+      renderInitialLists();
+      switchMode(currentMode);
+    });
+
+    renderInitialLists();
+    switchMode('sortable');
+  </script>
+</body>
+</html>
