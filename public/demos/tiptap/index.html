@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TipTap v3 富文本 Schema 清洗与状态同步演示</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --success: #059669;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-height: 440px;
+      padding: 10px 12px;
+      gap: 8px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      flex-shrink: 0;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: #f1f5f9;
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .seg button.active {
+      background: var(--card);
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .seg button.active.naive {
+      color: var(--danger);
+    }
+
+    .action-btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .action-btn:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
+
+    .action-btn.highlight {
+      border-color: #f59e0b;
+      background: #fffbeb;
+      color: #92400e;
+    }
+
+    .action-btn.highlight:hover {
+      background: #fef3c7;
+    }
+
+    .status {
+      font-size: 11px;
+      color: #475569;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1e40af;
+      font-weight: 600;
+      font-size: 11px;
+    }
+
+    .badge.naive {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 8px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .pane {
+      display: flex;
+      flex-direction: column;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      background: #f8fafc;
+      flex-shrink: 0;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .tb-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      line-height: 1.2;
+    }
+
+    .tb-btn:hover:not(:disabled) {
+      background: #e2e8f0;
+    }
+
+    .tb-btn.is-active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: #bfdbfe;
+    }
+
+    .tb-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .tb-sep {
+      width: 1px;
+      height: 14px;
+      background: #cbd5e1;
+      margin: 0 2px;
+    }
+
+    .editor-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 10px 12px;
+    }
+
+    .tiptap-mount .ProseMirror,
+    .naive-editor {
+      min-height: 190px;
+      outline: none;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: #0f172a;
+      word-break: break-word;
+    }
+
+    .tiptap-mount .ProseMirror p,
+    .naive-editor p {
+      margin: 0 0 8px;
+    }
+
+    .tiptap-mount .ProseMirror h2,
+    .naive-editor h2 {
+      margin: 8px 0 6px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .tiptap-mount .ProseMirror ul,
+    .naive-editor ul {
+      margin: 0 0 8px;
+      padding-left: 20px;
+    }
+
+    .tiptap-mount .ProseMirror blockquote,
+    .naive-editor blockquote {
+      margin: 0 0 8px;
+      padding: 4px 10px;
+      border-left: 3px solid #93c5fd;
+      background: #f8fafc;
+      color: #475569;
+    }
+
+    .tiptap-mount .ProseMirror pre {
+      margin: 0 0 8px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      overflow-x: auto;
+    }
+
+    .pane-foot {
+      padding: 5px 10px;
+      border-top: 1px solid var(--border);
+      background: #f8fafc;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .inspector-tabs {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .inspector-tabs button {
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 2px 7px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .inspector-tabs button.active {
+      background: #ffffff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .inspector-body {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      margin: 0;
+      padding: 9px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px;
+      line-height: 1.5;
+      background: #0f172a;
+      color: #e2e8f0;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .warn-box {
+      padding: 10px;
+      border-radius: 8px;
+      background: rgba(220, 38, 38, 0.16);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      color: #fecaca;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", sans-serif;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .loading {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 14px;
+    }
+
+    @media (max-width: 680px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1.15fr 0.85fr;
+      }
+
+      .status {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="controls">
+        <div class="seg" role="tablist" aria-label="编辑器实现模式">
+          <button id="mode-tiptap" class="active" type="button">TipTap v3 方案</button>
+          <button id="mode-naive" class="naive" type="button">Agent 裸写 contenteditable</button>
+        </div>
+        <button id="btn-dirty-paste" class="action-btn highlight" type="button">模拟粘贴脏 HTML</button>
+        <button id="btn-reset" class="action-btn" type="button">重置</button>
+      </div>
+      <div class="status">
+        <span id="mode-badge" class="badge">Schema 清洗开启</span>
+        <span id="status-hint">支持输入 ## / - / &gt; 等 Markdown 快捷键</span>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <section class="pane" aria-label="富文本编辑区">
+        <div class="pane-head">
+          <div class="toolbar" id="toolbar">
+            <button class="tb-btn" data-cmd="bold" type="button" title="粗体">B</button>
+            <button class="tb-btn" data-cmd="italic" type="button" title="斜体">I</button>
+            <button class="tb-btn" data-cmd="underline" type="button" title="下划线">U</button>
+            <span class="tb-sep"></span>
+            <button class="tb-btn" data-cmd="heading" type="button" title="二级标题">H2</button>
+            <button class="tb-btn" data-cmd="bulletList" type="button" title="无序列表">列表</button>
+            <button class="tb-btn" data-cmd="blockquote" type="button" title="引用块">引用</button>
+            <button class="tb-btn" data-cmd="codeBlock" type="button" title="代码块">代码</button>
+            <span class="tb-sep"></span>
+            <button class="tb-btn" data-cmd="undo" type="button" title="撤销">撤销</button>
+            <button class="tb-btn" data-cmd="redo" type="button" title="重做">重做</button>
+          </div>
+        </div>
+        <div class="editor-scroll">
+          <div id="tiptap-mount" class="tiptap-mount">
+            <div class="loading">正在加载 TipTap v3 模块...</div>
+          </div>
+          <div id="naive-editor" class="naive-editor" contenteditable="true" hidden></div>
+        </div>
+        <div class="pane-foot">
+          <span id="foot-left">TipTap 事务历史与状态已同步</span>
+          <span id="foot-stats">0 字符</span>
+        </div>
+      </section>
+
+      <section class="pane" aria-label="输出结构检查器">
+        <div class="pane-head">
+          <span style="font-size: 12px; font-weight: 600; color: #334155;">实时输出检查</span>
+          <div class="inspector-tabs">
+            <button id="tab-html" class="active" type="button">Clean HTML</button>
+            <button id="tab-json" type="button">JSON AST</button>
+          </div>
+        </div>
+        <pre id="inspector-output" class="inspector-body"></pre>
+      </section>
+    </div>
+  </div>
+
+  <script type="module">
+    import { Editor } from 'https://esm.sh/@tiptap/core@3.35.2';
+    import StarterKit from 'https://esm.sh/@tiptap/starter-kit@3.35.2?deps=@tiptap/core@3.35.2,@tiptap/pm@3.35.2';
+
+    const INITIAL_HTML = [
+      '<h2>为什么编辑器不能裸写</h2>',
+      '<p>选中这段文字点击工具栏，或点击上方<strong>「模拟粘贴脏 HTML」</strong>按钮对比差异。</p>',
+      '<ul><li>输入 <code>## </code> 可自动转为标题</li><li>输入 <code>- </code> 可自动创建列表</li></ul>',
+    ].join('');
+
+    const DIRTY_CLIPBOARD_HTML =
+      '<p style="font-size:24px;color:#db2777;background:#fef08a;font-family:Comic Sans MS">' +
+      '<font size="6"><b>微信/Word 粘贴内容</b></font>：含内联样式与 ' +
+      '<span onclick="alert(\'xss\')" style="color:#dc2626;text-decoration:underline">危险事件属性</span>' +
+      '</p>';
+
+    let mode = 'tiptap';
+    let inspectorTab = 'html';
+
+    const mountEl = document.getElementById('tiptap-mount');
+    const naiveEl = document.getElementById('naive-editor');
+    const outputEl = document.getElementById('inspector-output');
+    const modeBadgeEl = document.getElementById('mode-badge');
+    const statusHintEl = document.getElementById('status-hint');
+    const footLeftEl = document.getElementById('foot-left');
+    const footStatsEl = document.getElementById('foot-stats');
+
+    const btnTiptap = document.getElementById('mode-tiptap');
+    const btnNaive = document.getElementById('mode-naive');
+    const tabHtml = document.getElementById('tab-html');
+    const tabJson = document.getElementById('tab-json');
+    const toolbarBtns = Array.from(document.querySelectorAll('.tb-btn'));
+
+    mountEl.innerHTML = '';
+
+    const editor = new Editor({
+      element: mountEl,
+      extensions: [StarterKit],
+      content: INITIAL_HTML,
+      onUpdate: renderState,
+      onSelectionUpdate: renderToolbar,
+      onTransaction: renderToolbar,
+    });
+
+    naiveEl.innerHTML = INITIAL_HTML;
+    naiveEl.addEventListener('input', renderState);
+    naiveEl.addEventListener('mouseup', renderToolbar);
+    naiveEl.addEventListener('keyup', renderToolbar);
+
+    function renderToolbar() {
+      if (mode === 'tiptap') {
+        const activeMap = {
+          bold: editor.isActive('bold'),
+          italic: editor.isActive('italic'),
+          underline: editor.isActive('underline'),
+          heading: editor.isActive('heading', { level: 2 }),
+          bulletList: editor.isActive('bulletList'),
+          blockquote: editor.isActive('blockquote'),
+          codeBlock: editor.isActive('codeBlock'),
+        };
+
+        toolbarBtns.forEach((btn) => {
+          const cmd = btn.dataset.cmd;
+          btn.classList.toggle('is-active', Boolean(activeMap[cmd]));
+          if (cmd === 'undo') {
+            btn.disabled = !editor.can().undo();
+          } else if (cmd === 'redo') {
+            btn.disabled = !editor.can().redo();
+          } else {
+            btn.disabled = false;
+          }
+        });
+      } else {
+        toolbarBtns.forEach((btn) => {
+          const cmd = btn.dataset.cmd;
+          btn.classList.remove('is-active');
+          btn.disabled = cmd === 'codeBlock';
+        });
+      }
+    }
+
+    function renderState() {
+      if (mode === 'tiptap') {
+        const text = editor.getText();
+        footStatsEl.textContent = `${text.length} 字符`;
+        if (inspectorTab === 'html') {
+          outputEl.textContent = editor.getHTML();
+        } else {
+          outputEl.textContent = JSON.stringify(editor.getJSON(), null, 2);
+        }
+      } else {
+        const text = naiveEl.innerText || '';
+        footStatsEl.textContent = `${text.trim().length} 字符`;
+        if (inspectorTab === 'html') {
+          outputEl.textContent = naiveEl.innerHTML;
+        } else {
+          outputEl.innerHTML =
+            '<div class="warn-box">' +
+            '<strong>裸写 contenteditable 无结构化 JSON AST</strong><br/>' +
+            '手写方案只能直接读取 <code>innerHTML</code> 字符串：既无法稳定做 Schema 校验，也难以安全序列化为 Markdown 或跨端数据模型。' +
+            '</div>';
+        }
+      }
+      renderToolbar();
+    }
+
+    function switchMode(nextMode) {
+      mode = nextMode;
+      const isTiptap = mode === 'tiptap';
+
+      btnTiptap.classList.toggle('active', isTiptap);
+      btnNaive.classList.toggle('active', !isTiptap);
+
+      mountEl.hidden = !isTiptap;
+      naiveEl.hidden = isTiptap;
+
+      modeBadgeEl.textContent = isTiptap ? 'Schema 清洗开启' : '裸写无 Schema 防护';
+      modeBadgeEl.classList.toggle('naive', !isTiptap);
+      statusHintEl.textContent = isTiptap
+        ? '支持输入 ## / - / > 等 Markdown 快捷键'
+        : '依赖已废弃 execCommand，粘贴脏标签会直接残留';
+      footLeftEl.textContent = isTiptap
+        ? 'TipTap 事务历史与状态已同步'
+        : '裸写 innerHTML 易受浏览器差异与脏标签污染';
+
+      renderState();
+    }
+
+    document.getElementById('toolbar').addEventListener('click', (e) => {
+      const btn = e.target.closest('.tb-btn');
+      if (!btn || btn.disabled) return;
+      const cmd = btn.dataset.cmd;
+
+      if (mode === 'tiptap') {
+        const chain = editor.chain().focus();
+        const actions = {
+          bold: () => chain.toggleBold().run(),
+          italic: () => chain.toggleItalic().run(),
+          underline: () => chain.toggleUnderline().run(),
+          heading: () => chain.toggleHeading({ level: 2 }).run(),
+          bulletList: () => chain.toggleBulletList().run(),
+          blockquote: () => chain.toggleBlockquote().run(),
+          codeBlock: () => chain.toggleCodeBlock().run(),
+          undo: () => chain.undo().run(),
+          redo: () => chain.redo().run(),
+        };
+        actions[cmd]?.();
+      } else {
+        naiveEl.focus();
+        const legacyMap = {
+          bold: () => document.execCommand('bold'),
+          italic: () => document.execCommand('italic'),
+          underline: () => document.execCommand('underline'),
+          heading: () => document.execCommand('formatBlock', false, 'H2'),
+          bulletList: () => document.execCommand('insertUnorderedList'),
+          blockquote: () => document.execCommand('formatBlock', false, 'BLOCKQUOTE'),
+          undo: () => document.execCommand('undo'),
+          redo: () => document.execCommand('redo'),
+        };
+        legacyMap[cmd]?.();
+        renderState();
+      }
+    });
+
+    document.getElementById('btn-dirty-paste').addEventListener('click', () => {
+      if (mode === 'tiptap') {
+        // 通过 TipTap 粘贴/内容解析管线走 ProseMirror Schema 过滤非法标签与内联 style/on* 属性
+        editor.chain().focus('end').insertContent(DIRTY_CLIPBOARD_HTML).run();
+      } else {
+        naiveEl.focus();
+        const range = document.createRange();
+        range.selectNodeContents(naiveEl);
+        range.collapse(false);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        document.execCommand('insertHTML', false, DIRTY_CLIPBOARD_HTML);
+        renderState();
+      }
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      editor.commands.setContent(INITIAL_HTML);
+      naiveEl.innerHTML = INITIAL_HTML;
+      renderState();
+    });
+
+    btnTiptap.addEventListener('click', () => switchMode('tiptap'));
+    btnNaive.addEventListener('click', () => switchMode('naive'));
+
+    tabHtml.addEventListener('click', () => {
+      inspectorTab = 'html';
+      tabHtml.classList.add('active');
+      tabJson.classList.remove('active');
+      renderState();
+    });
+
+    tabJson.addEventListener('click', () => {
+      inspectorTab = 'json';
+      tabJson.classList.add('active');
+      tabHtml.classList.remove('active');
+      renderState();
+    });
+
+    renderState();
+  </script>
+</body>
+</html>
