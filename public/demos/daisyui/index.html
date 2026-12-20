@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>daisyUI 5 语义化主题、原生弹窗与零 JS 抽屉演示</title>
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    .demo-shell {
+      height: 100vh;
+      max-height: 440px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Naive mode hardcoded styles to demonstrate real Agent failure modes */
+    .naive-card {
+      background: #ffffff;
+      color: #cbd5e1;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .naive-title {
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 14px;
+      margin: 0 0 6px;
+    }
+
+    .naive-input {
+      background: #ffffff;
+      color: #e2e8f0;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      height: 28px;
+      outline: none;
+    }
+
+    .naive-btn {
+      background: #3b82f6;
+      color: #eff6ff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12px;
+      height: 34px;
+      cursor: pointer;
+    }
+
+    .naive-floating-badge {
+      position: relative;
+      z-index: 60;
+    }
+
+    .naive-modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .naive-modal-mask.open {
+      display: flex;
+    }
+
+    .naive-modal-box {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 10px;
+      padding: 16px;
+      max-width: 340px;
+      width: 100%;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+  </style>
+</head>
+<body class="bg-base-200 text-base-content">
+  <div class="demo-shell">
+    <!-- Top Toolbar -->
+    <header class="bg-base-100 border-b border-base-300 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div class="flex flex-wrap items-center gap-2">
+        <div role="tablist" class="tabs tabs-box tabs-xs bg-base-200 p-0.5">
+          <button id="mode-daisy" type="button" role="tab" class="tab tab-active font-semibold">daisyUI 5 语义方案</button>
+          <button id="mode-naive" type="button" role="tab" class="tab font-semibold">Agent 裸写硬编码</button>
+        </div>
+
+        <label class="flex items-center gap-1 text-xs">
+          <span class="opacity-70 hidden sm:inline">主题</span>
+          <select id="theme-select" class="select select-xs w-28" aria-label="切换主题">
+            <option value="light">light（浅色）</option>
+            <option value="dark">dark（暗色）</option>
+            <option value="cupcake">cupcake（柔和）</option>
+            <option value="synthwave">synthwave（霓虹）</option>
+            <option value="nord">nord（冷灰）</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="flex items-center gap-1.5 text-xs">
+        <span id="mode-badge" class="badge badge-xs badge-primary">Semantic Tokens</span>
+        <span id="theme-pill" class="badge badge-xs badge-outline">light</span>
+      </div>
+    </header>
+
+    <!-- Drawer Shell -->
+    <div class="drawer drawer-end flex-1 min-h-0">
+      <input id="demo-drawer" type="checkbox" class="drawer-toggle" />
+
+      <main class="drawer-content flex flex-col h-full overflow-y-auto p-3 gap-2.5">
+        <!-- Scenario Tabs -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div role="tablist" class="tabs tabs-lift tabs-sm">
+            <button type="button" role="tab" class="tab tab-active scenario-tab" data-panel="panel-theme">1. 主题与对比度</button>
+            <button type="button" role="tab" class="tab scenario-tab" data-panel="panel-modal">2. 原生 Dialog</button>
+            <button type="button" role="tab" class="tab scenario-tab" data-panel="panel-drawer">3. 零 JS 抽屉</button>
+          </div>
+          <span id="status-note" class="text-[11px] opacity-75">切换 dark / synthwave 观察颜色与对比度</span>
+        </div>
+
+        <!-- Panel 1: Theme & Form Contrast -->
+        <section id="panel-theme" class="panel-view flex flex-col gap-2.5">
+          <div id="daisy-theme-card" class="card bg-base-100 border border-base-300 shadow-xs">
+            <div class="card-body p-3.5 gap-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-sm font-bold text-base-content">语义 Token 自动适配所有主题</h2>
+                  <p class="text-xs text-base-content/70">使用 fieldset + legend + input（v5 默认带边框），无需手写 dark: 前缀。</p>
+                </div>
+                <span class="badge badge-success badge-sm">对比度安全</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-end">
+                <fieldset class="fieldset p-0">
+                  <legend class="fieldset-legend text-xs py-0.5">服务域名</legend>
+                  <input type="text" class="input input-sm w-full" value="api.ai-pulse.dev" />
+                </fieldset>
+                <fieldset class="fieldset p-0">
+                  <legend class="fieldset-legend text-xs py-0.5">部署区域</legend>
+                  <div class="flex items-center gap-2">
+                    <select class="select select-sm flex-1">
+                      <option>Tokyo (NRT)</option>
+                      <option>Singapore (SIN)</option>
+                    </select>
+                    <button type="button" class="btn btn-primary btn-sm">保存</button>
+                    <button type="button" class="btn btn-ghost btn-sm">重置</button>
+                  </div>
+                </fieldset>
+              </div>
+
+              <div class="alert alert-info alert-soft py-2 px-3 text-xs">
+                <span>主色按钮自动使用 <code class="font-mono font-semibold">--color-primary-content</code>，切换任意主题都不撞色。</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="naive-theme-card" class="naive-card hidden">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h2 class="naive-title">Agent 裸写硬编码样式（切到 dark 主题看破绽）</h2>
+              <span style="background:#fee2e2;color:#991b1b;font-size:11px;padding:2px 8px;border-radius:999px;">对比度失控</span>
+            </div>
+            <p style="font-size:12px;color:#94a3b8;margin:0 0 8px;">Agent 硬编码了白色卡片和浅灰文字，在暗色或高对比主题下显得突兀；输入框文字 #e2e8f0 几乎看不清，且按钮(34px)与输入框(28px)高度没对齐。</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" class="naive-input" value="api.ai-pulse.dev" aria-label="裸写输入框" />
+              <button type="button" class="naive-btn">保存（高度错位）</button>
+              <span style="font-size:11px;color:#cbd5e1;">提示：这里用了固定浅色 #cbd5e1</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel 2: Native <dialog> Modal vs Naive div Modal -->
+        <section id="panel-modal" class="panel-view hidden flex-col gap-2.5">
+          <div class="card bg-base-100 border border-base-300 shadow-xs">
+            <div class="card-body p-3.5 gap-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-sm font-bold">原生 &lt;dialog class="modal"&gt; vs 手写 z-index 浮层</h2>
+                  <p class="text-xs opacity-75">点击下方按钮打开弹窗后，尝试按键盘 <kbd class="kbd kbd-xs">ESC</kbd> 或点击黑色遮罩关闭。</p>
+                </div>
+                <span class="badge badge-warning badge-sm naive-floating-badge">悬浮角标 (z-index: 60)</span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="open-modal-btn" type="button" class="btn btn-primary btn-sm">打开弹窗测试边界</button>
+                <span id="modal-log" class="text-xs opacity-80">等待操作…</span>
+              </div>
+
+              <div class="text-xs bg-base-200 rounded-lg p-2.5 border border-base-300 leading-relaxed">
+                <strong class="block mb-0.5">当前模式行为说明：</strong>
+                <span id="modal-explain">daisyUI 模式使用原生 <code>dialog.showModal()</code>：自动进入浏览器 Top Layer（不被 z-index:60 角标穿透）、原生支持 ESC 关闭、点击 <code>modal-backdrop</code> 关闭，并在关闭后自动归还焦点到触发按钮。</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel 3: Zero-JS Drawer -->
+        <section id="panel-drawer" class="panel-view hidden flex-col gap-2.5">
+          <div class="card bg-base-100 border border-base-300 shadow-xs">
+            <div class="card-body p-3.5 gap-2.5">
+              <h2 class="text-sm font-bold">零 JS 响应式抽屉（Checkbox + Label 状态机）</h2>
+              <p class="text-xs opacity-75">无需 React state 或手写 click-outside 监听，纯 HTML 结构即可驱动右侧滑出抽屉与遮罩点击关闭。</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <label for="demo-drawer" class="btn btn-primary btn-sm drawer-button">打开右侧抽屉</label>
+                <span class="badge badge-outline badge-sm">0 行 JS 控制开关</span>
+              </div>
+              <pre class="bg-base-200 border border-base-300 rounded-lg p-2 text-[11px] overflow-x-auto m-0"><code>&lt;div class="drawer drawer-end"&gt;
+  &lt;input id="my-drawer" type="checkbox" class="drawer-toggle" /&gt;
+  &lt;div class="drawer-content"&gt;...&lt;/div&gt;
+  &lt;div class="drawer-side"&gt;&lt;label for="my-drawer" class="drawer-overlay"&gt;&lt;/label&gt;...&lt;/div&gt;
+&lt;/div&gt;</code></pre>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Drawer Sidebar -->
+      <aside class="drawer-side z-50">
+        <label for="demo-drawer" aria-label="关闭抽屉" class="drawer-overlay"></label>
+        <div class="bg-base-100 text-base-content min-h-full w-64 p-4 flex flex-col justify-between border-l border-base-300 shadow-xl">
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-sm">工作区主题设置</h3>
+              <label for="demo-drawer" class="btn btn-ghost btn-xs btn-circle" aria-label="关闭">✕</label>
+            </div>
+            <p class="text-xs opacity-75">点击左侧半透明遮罩或右上角按钮均可关闭此抽屉，全部由 CSS 驱动。</p>
+            <ul class="menu menu-sm bg-base-200 rounded-box w-full">
+              <li><button type="button" class="drawer-theme-pick" data-pick="light">浅色主题 (light)</button></li>
+              <li><button type="button" class="drawer-theme-pick" data-pick="dark">暗色主题 (dark)</button></li>
+              <li><button type="button" class="drawer-theme-pick" data-pick="synthwave">霓虹主题 (synthwave)</button></li>
+              <li><button type="button" class="drawer-theme-pick" data-pick="nord">冷灰主题 (nord)</button></li>
+            </ul>
+          </div>
+          <label for="demo-drawer" class="btn btn-primary btn-sm w-full">完成设置</label>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Native daisyUI 5 Dialog Modal -->
+  <dialog id="native-modal" class="modal">
+    <div class="modal-box max-w-sm p-4">
+      <h3 class="font-bold text-base">原生 &lt;dialog&gt; 弹窗（Top Layer）</h3>
+      <p class="py-2 text-xs opacity-80">注意看：外部的 <code class="font-mono">z-index: 60</code> 悬浮角标无法穿透这里；你可以直接按 <strong>ESC</strong> 或点击空白遮罩关闭，焦点会自动回到触发按钮。</p>
+      <div class="modal-action mt-2">
+        <form method="dialog" class="flex gap-2">
+          <button class="btn btn-sm btn-ghost">取消</button>
+          <button class="btn btn-sm btn-primary">确认关闭</button>
+        </form>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+      <button>close</button>
+    </form>
+  </dialog>
+
+  <!-- Naive Div Modal to demonstrate broken ESC & z-index war -->
+  <div id="naive-modal" class="naive-modal-mask" role="presentation">
+    <div class="naive-modal-box">
+      <h3 style="margin:0 0 6px;font-size:15px;font-weight:700;">Agent 手写 div 遮罩（z-index: 50）</h3>
+      <p style="margin:0 0 12px;font-size:12px;color:#475569;line-height:1.5;">
+        1. 按键盘 <strong>ESC</strong> 没反应。<br />
+        2. 点击外部黑色区域不会关闭。<br />
+        3. 外部 <code style="background:#f1f5f9;padding:1px 4px;">z-index: 60</code> 的悬浮角标穿透到了遮罩上方！
+      </p>
+      <div style="display:flex;justify-content:flex-end;">
+        <button id="close-naive-modal" type="button" class="naive-btn">只能点这里关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const root = document.documentElement;
+    const modeDaisyBtn = document.getElementById('mode-daisy');
+    const modeNaiveBtn = document.getElementById('mode-naive');
+    const modeBadge = document.getElementById('mode-badge');
+    const themeSelect = document.getElementById('theme-select');
+    const themePill = document.getElementById('theme-pill');
+    const statusNote = document.getElementById('status-note');
+
+    const daisyThemeCard = document.getElementById('daisy-theme-card');
+    const naiveThemeCard = document.getElementById('naive-theme-card');
+
+    const openModalBtn = document.getElementById('open-modal-btn');
+    const nativeModal = document.getElementById('native-modal');
+    const naiveModal = document.getElementById('naive-modal');
+    const closeNaiveModalBtn = document.getElementById('close-naive-modal');
+    const modalLog = document.getElementById('modal-log');
+    const modalExplain = document.getElementById('modal-explain');
+
+    let isNaive = false;
+
+    function setTheme(theme) {
+      root.setAttribute('data-theme', theme);
+      themeSelect.value = theme;
+      themePill.textContent = theme;
+    }
+
+    function setMode(naive) {
+      isNaive = naive;
+      modeDaisyBtn.classList.toggle('tab-active', !naive);
+      modeNaiveBtn.classList.toggle('tab-active', naive);
+      modeBadge.textContent = naive ? '硬编码失控态' : 'Semantic Tokens';
+      modeBadge.className = naive ? 'badge badge-xs badge-error' : 'badge badge-xs badge-primary';
+
+      daisyThemeCard.classList.toggle('hidden', naive);
+      naiveThemeCard.classList.toggle('hidden', !naive);
+
+      statusNote.textContent = naive
+        ? '当前模拟 Agent 硬编码：主题切换无效、弹窗 ESC 失效'
+        : '切换 dark / synthwave 观察颜色与对比度';
+
+      modalExplain.innerHTML = naive
+        ? 'Agent 手写模式使用 <code>div + z-index:50</code>：不响应 ESC、不支持点击遮罩关闭，且被页面上 <code>z-index:60</code> 的悬浮角标穿透。'
+        : 'daisyUI 模式使用原生 <code>dialog.showModal()</code>：自动进入浏览器 Top Layer（不被 z-index:60 角标穿透）、原生支持 ESC 关闭、点击 <code>modal-backdrop</code> 关闭，并在关闭后自动归还焦点到触发按钮。';
+    }
+
+    modeDaisyBtn.addEventListener('click', () => setMode(false));
+    modeNaiveBtn.addEventListener('click', () => setMode(true));
+
+    themeSelect.addEventListener('change', (e) => {
+      setTheme(e.target.value);
+    });
+
+    document.querySelectorAll('.drawer-theme-pick').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setTheme(btn.dataset.pick);
+      });
+    });
+
+    document.querySelectorAll('.scenario-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.scenario-tab').forEach((t) => t.classList.remove('tab-active'));
+        tab.classList.add('tab-active');
+        const targetId = tab.dataset.panel;
+        document.querySelectorAll('.panel-view').forEach((panel) => {
+          panel.classList.toggle('hidden', panel.id !== targetId);
+          panel.classList.toggle('flex', panel.id === targetId);
+        });
+      });
+    });
+
+    openModalBtn.addEventListener('click', () => {
+      if (isNaive) {
+        naiveModal.classList.add('open');
+        modalLog.textContent = '已打开手写 div 弹窗（试着按 ESC：无效）';
+      } else {
+        nativeModal.showModal();
+        modalLog.textContent = '已通过 showModal() 打开原生弹窗';
+      }
+    });
+
+    nativeModal.addEventListener('cancel', () => {
+      modalLog.textContent = '已通过 ESC 键关闭，焦点自动归还触发按钮';
+    });
+
+    nativeModal.addEventListener('close', () => {
+      if (!modalLog.textContent.includes('ESC')) {
+        modalLog.textContent = '弹窗已关闭（支持点击遮罩或按钮），焦点已归还';
+      }
+    });
+
+    closeNaiveModalBtn.addEventListener('click', () => {
+      naiveModal.classList.remove('open');
+      modalLog.textContent = '手动点击按钮关闭了 div 弹窗（无焦点管理）';
+    });
+  </script>
+</body>
+</html>
