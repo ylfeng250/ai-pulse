@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoAnimate 列表重排、退场与高度自适应演示</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --panel: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --success: #059669;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-height: 440px;
+      padding: 10px 12px;
+      gap: 8px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      flex-shrink: 0;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--panel);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .seg button.active {
+      background: var(--card);
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .seg button.active.naive {
+      color: var(--danger);
+    }
+
+    .btn {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 9px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: #f1f5f9;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #1d4ed8;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1e40af;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .badge.naive {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 10px;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      gap: 7px;
+    }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0;
+    }
+
+    .filters {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .chip-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .chip-btn.active {
+      background: var(--primary-soft);
+      border-color: #93c5fd;
+      color: var(--primary);
+    }
+
+    .scroll-area {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .task-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+      font-size: 12px;
+    }
+
+    .task-meta {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .tag {
+      flex-shrink: 0;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .tag.perf {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .tag.a11y {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    .task-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 500;
+    }
+
+    .del-btn {
+      flex-shrink: 0;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .del-btn:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .acc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .acc-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+
+    .acc-trigger {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .acc-trigger:hover {
+      background: #f1f5f9;
+    }
+
+    .acc-arrow {
+      font-size: 11px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .acc-body {
+      padding: 0 10px 9px;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--muted);
+      border-top: 1px dashed var(--border);
+      padding-top: 7px;
+      background: var(--card);
+    }
+
+    .footer-tip {
+      font-size: 11.5px;
+      color: var(--muted);
+      text-align: center;
+      flex-shrink: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (max-width: 640px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1.15fr 1fr;
+      }
+
+      .status {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="toolbar">
+      <div class="controls">
+        <div class="seg" role="group" aria-label="动画模式切换">
+          <button id="modeAuto" class="active" type="button">AutoAnimate（FLIP 托管）</button>
+          <button id="modeNaive" type="button">裸写无动画（瞬间跳变）</button>
+        </div>
+        <button id="addBtn" class="btn btn-primary" type="button">+ 新增</button>
+        <button id="shuffleBtn" class="btn" type="button">🔀 洗牌</button>
+        <button id="resetBtn" class="btn" type="button">重置</button>
+      </div>
+      <div class="status">
+        <span>状态：</span>
+        <span id="statusBadge" class="badge">enabled</span>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <section class="panel" aria-label="动态列表排序与筛选">
+        <div class="panel-head">
+          <h2 class="panel-title">1. 动态增删 / 洗牌 / 筛选</h2>
+          <div class="filters" role="group" aria-label="分类筛选">
+            <button class="chip-btn active" data-filter="all" type="button">全部</button>
+            <button class="chip-btn" data-filter="perf" type="button">性能</button>
+            <button class="chip-btn" data-filter="a11y" type="button">交互</button>
+          </div>
+        </div>
+        <div class="scroll-area">
+          <ul id="taskList" class="task-list"></ul>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="动态高度手风琴">
+        <div class="panel-head">
+          <h2 class="panel-title">2. 无需测算 height: auto</h2>
+        </div>
+        <div class="scroll-area">
+          <div id="accList" class="acc-list"></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="footer-tip">提示：快速连点「🔀 洗牌」或「+ 新增」可体验中断恢复；切到「裸写无动画」可对比位置跳变与退场闪烁。</div>
+  </div>
+
+  <script type="module">
+    import autoAnimate from 'https://cdn.jsdelivr.net/npm/@formkit/auto-animate/+esm';
+
+    const SEED_TASKS = [
+      { id: 1, title: '列表删除后先播放退场再释放占位', tag: 'a11y', tagLabel: '交互' },
+      { id: 2, title: 'FLIP 坐标差值计算避免回流抖动', tag: 'perf', tagLabel: '性能' },
+      { id: 3, title: '高频连点洗牌时的动画中断恢复', tag: 'perf', tagLabel: '性能' },
+      { id: 4, title: '自动响应 prefers-reduced-motion', tag: 'a11y', tagLabel: '交互' },
+    ];
+
+    const EXTRA_TITLES = [
+      { title: '动态过滤切换时的平滑补位', tag: 'perf', tagLabel: '性能' },
+      { title: '零 Keyframes 声明直接托管父容器', tag: 'a11y', tagLabel: '交互' },
+      { title: '评论列表顶部插入新消息过渡', tag: 'a11y', tagLabel: '交互' },
+      { title: '多卡片网格重排防视觉跳断', tag: 'perf', tagLabel: '性能' },
+    ];
+
+    const ACCORDIONS = [
+      {
+        id: 'acc-1',
+        title: '为什么 CSS transition height: auto 会失效？',
+        body: '浏览器无法直接对 auto 关键字做插值计算。Agent 常用 max-height: 500px 凑合，结果收起时前 300ms 毫无变化、动画曲线彻底失真。',
+      },
+      {
+        id: 'acc-2',
+        title: 'DOM 节点已被删除怎么还能播退场？',
+        body: 'AutoAnimate 通过 MutationObserver 捕获 removedNodes，临时克隆快照节点在原坐标播放淡出缩放，动画结束后自动清理，不干扰业务状态。',
+      },
+      {
+        id: 'acc-3',
+        title: '高频连点切换会卡死或叠影吗？',
+        body: '每次新变更触发时都会重新测量当前屏幕上的实际几何位置（FLIP），自然衔接上一次未完成的过渡，不会出现状态错位。',
+      },
+    ];
+
+    let nextId = 100;
+    let extraIdx = 0;
+    let currentFilter = 'all';
+    let tasks = SEED_TASKS.map((t) => ({ ...t }));
+    const openAccordions = new Set(['acc-1']);
+
+    const taskListEl = document.getElementById('taskList');
+    const accListEl = document.getElementById('accList');
+    const modeAutoBtn = document.getElementById('modeAuto');
+    const modeNaiveBtn = document.getElementById('modeNaive');
+    const statusBadge = document.getElementById('statusBadge');
+    const addBtn = document.getElementById('addBtn');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const filterBtns = Array.from(document.querySelectorAll('.chip-btn'));
+
+    // 核心：只需对父容器调用一次 autoAnimate
+    const listCtrl = autoAnimate(taskListEl, { duration: 280, easing: 'ease-in-out' });
+    const accRootCtrl = autoAnimate(accListEl, { duration: 240, easing: 'ease-in-out' });
+    const accCardCtrls = [];
+
+    const itemNodes = new Map();
+
+    function createTaskNode(task) {
+      const li = document.createElement('li');
+      li.className = 'task-item';
+      li.dataset.id = String(task.id);
+
+      const meta = document.createElement('div');
+      meta.className = 'task-meta';
+
+      const tag = document.createElement('span');
+      tag.className = `tag ${task.tag}`;
+      tag.textContent = task.tagLabel;
+
+      const title = document.createElement('span');
+      title.className = 'task-title';
+      title.textContent = task.title;
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del-btn';
+      del.setAttribute('aria-label', `删除 ${task.title}`);
+      del.textContent = '×';
+      del.addEventListener('click', () => {
+        tasks = tasks.filter((t) => t.id !== task.id);
+        li.remove();
+        itemNodes.delete(task.id);
+      });
+
+      meta.append(tag, title);
+      li.append(meta, del);
+      return li;
+    }
+
+    function syncTaskList() {
+      const visibleTasks = tasks.filter((t) => currentFilter === 'all' || t.tag === currentFilter);
+      const visibleIds = new Set(visibleTasks.map((t) => t.id));
+
+      for (const child of Array.from(taskListEl.children)) {
+        const id = Number(child.dataset.id);
+        if (!visibleIds.has(id)) {
+          child.remove();
+        }
+      }
+
+      visibleTasks.forEach((task, idx) => {
+        let node = itemNodes.get(task.id);
+        if (!node) {
+          node = createTaskNode(task);
+          itemNodes.set(task.id, node);
+        }
+        const currentAtIdx = taskListEl.children[idx];
+        if (currentAtIdx !== node) {
+          taskListEl.insertBefore(node, currentAtIdx || null);
+        }
+      });
+    }
+
+    function buildAccordions() {
+      accListEl.innerHTML = '';
+      accCardCtrls.length = 0;
+
+      ACCORDIONS.forEach((item) => {
+        const card = document.createElement('div');
+        card.className = 'acc-card';
+        const cardCtrl = autoAnimate(card, { duration: 240, easing: 'ease-in-out' });
+        cardCtrl.enable();
+        accCardCtrls.push(cardCtrl);
+
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'acc-trigger';
+        trigger.setAttribute('aria-expanded', openAccordions.has(item.id) ? 'true' : 'false');
+
+        const titleSpan = document.createElement('span');
+        titleSpan.textContent = item.title;
+
+        const arrow = document.createElement('span');
+        arrow.className = 'acc-arrow';
+        arrow.textContent = openAccordions.has(item.id) ? '收起 ▲' : '展开 ▼';
+
+        trigger.append(titleSpan, arrow);
+        card.append(trigger);
+
+        let bodyEl = null;
+        if (openAccordions.has(item.id)) {
+          bodyEl = document.createElement('div');
+          bodyEl.className = 'acc-body';
+          bodyEl.textContent = item.body;
+          card.append(bodyEl);
+        }
+
+        trigger.addEventListener('click', () => {
+          const isOpen = openAccordions.has(item.id);
+          if (isOpen) {
+            openAccordions.delete(item.id);
+            trigger.setAttribute('aria-expanded', 'false');
+            arrow.textContent = '展开 ▼';
+            if (bodyEl) {
+              bodyEl.remove();
+              bodyEl = null;
+            }
+          } else {
+            openAccordions.add(item.id);
+            trigger.setAttribute('aria-expanded', 'true');
+            arrow.textContent = '收起 ▲';
+            bodyEl = document.createElement('div');
+            bodyEl.className = 'acc-body';
+            bodyEl.textContent = item.body;
+            card.append(bodyEl);
+          }
+        });
+
+        accListEl.append(card);
+      });
+    }
+
+    function setAutoMode(enabled) {
+      if (enabled) {
+        listCtrl.enable();
+        accRootCtrl.enable();
+        accCardCtrls.forEach((c) => c.enable());
+        modeAutoBtn.classList.add('active');
+        modeNaiveBtn.classList.remove('active', 'naive');
+        statusBadge.textContent = 'enabled';
+        statusBadge.classList.remove('naive');
+      } else {
+        listCtrl.disable();
+        accRootCtrl.disable();
+        accCardCtrls.forEach((c) => c.disable());
+        modeNaiveBtn.classList.add('active', 'naive');
+        modeAutoBtn.classList.remove('active');
+        statusBadge.textContent = 'disabled';
+        statusBadge.classList.add('naive');
+      }
+    }
+
+    modeAutoBtn.addEventListener('click', () => setAutoMode(true));
+    modeNaiveBtn.addEventListener('click', () => setAutoMode(false));
+
+    addBtn.addEventListener('click', () => {
+      const tpl = EXTRA_TITLES[extraIdx % EXTRA_TITLES.length];
+      extraIdx += 1;
+      const newTask = {
+        id: nextId++,
+        title: `${tpl.title} #${extraIdx}`,
+        tag: tpl.tag,
+        tagLabel: tpl.tagLabel,
+      };
+      if (currentFilter !== 'all' && newTask.tag !== currentFilter) {
+        newTask.tag = currentFilter;
+        newTask.tagLabel = currentFilter === 'perf' ? '性能' : '交互';
+      }
+      tasks.unshift(newTask);
+      syncTaskList();
+    });
+
+    shuffleBtn.addEventListener('click', () => {
+      for (let i = tasks.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [tasks[i], tasks[j]] = [tasks[j], tasks[i]];
+      }
+      syncTaskList();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      currentFilter = 'all';
+      filterBtns.forEach((b) => b.classList.toggle('active', b.dataset.filter === 'all'));
+      tasks = SEED_TASKS.map((t) => ({ ...t }));
+      syncTaskList();
+    });
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter || 'all';
+        filterBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        syncTaskList();
+      });
+    });
+
+    syncTaskList();
+    buildAccordions();
+  </script>
+</body>
+</html>
