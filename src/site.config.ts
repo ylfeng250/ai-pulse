@@ -38,7 +38,6 @@ export const SITE = {
     '持续追踪最新 AI 论文（聚焦 Agent Skill 优化与组织知识库），分享一线实践心得，并精选高效率开发与 UI 组件库。',
   lang: 'zh-CN',
   siteUrl: (import.meta.env.PUBLIC_SITE_URL || 'https://ai-pulse.pages.dev').replace(/\/$/, ''),
-  xHandle: (import.meta.env.PUBLIC_X_HANDLE || 'liq1035355').replace(/^@/, '').trim(),
   contactEmail: (import.meta.env.PUBLIC_CONTACT_EMAIL || '250liuqi@gmail.com').trim(),
   analytics: {
     cfToken: (import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN || '').trim(),

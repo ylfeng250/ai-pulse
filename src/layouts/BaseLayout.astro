@@ -65,14 +65,6 @@ const currentYear = new Date().getFullYear();
     {pubDate && <meta property="article:published_time" content={pubDate.toISOString()} />}
     {updatedDate && <meta property="article:modified_time" content={updatedDate.toISOString()} />}
 
-    <!-- X (Twitter) Card -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={fullTitle} />
-    <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={ogImageUrl} />
-    {SITE.xHandle && <meta name="twitter:site" content={`@${SITE.xHandle}`} />}
-    {SITE.xHandle && <meta name="twitter:creator" content={`@${SITE.xHandle}`} />}
-
     <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
     <Analytics />
   </head>
@@ -100,18 +92,6 @@ const currentYear = new Date().getFullYear();
           <a class={`nav-link ${activePath.startsWith('/about') ? 'active' : ''}`} href="/about/">
             关于
           </a>
-          {
-            SITE.xHandle && (
-              <a
-                class="nav-x-btn"
-                href={`https://x.com/${SITE.xHandle}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                关注 X
-              </a>
-            )
-          }
         </nav>
       </div>
     </header>

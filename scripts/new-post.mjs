@@ -37,7 +37,7 @@ if (fs.existsSync(filePath)) {
 
 const template = `---
 title: "${title.replace(/"/g, '\\"')}"
-description: "在这里填写 60~120 字的中文摘要，用于首页卡片、搜索引擎描述和 X 链接预览。"
+description: "在这里填写 60~120 字的中文摘要，用于首页卡片和搜索引擎描述。"
 pubDate: ${today}
 category: ${category}
 tags:
@@ -45,7 +45,6 @@ tags:
 featured: false
 draft: true
 sourceUrl: ""
-xHook: "用 1~2 句话概括这篇内容最抓人的核心结论，供生成 X 推文草稿时使用。"
 ---
 
 ## 核心结论

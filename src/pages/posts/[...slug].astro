@@ -40,10 +40,6 @@ const agentMarkdown = (post.data.agentPrompt || '').trim() || (
 );
 
 const postUrl = new URL(`/posts/${post.id}/`, SITE.siteUrl).toString();
-const shareText = encodeURIComponent(
-  `${post.data.xHook || post.data.title} — ${SITE.name}`,
-);
-const xShareUrl = `https://x.com/intent/tweet?text=${shareText}&url=${encodeURIComponent(postUrl)}`;
 
 const allPosts = (await getCollection('posts', ({ data }) => !data.draft))
   .filter((p) => p.id !== post.id)
@@ -170,27 +166,6 @@ const articleJsonLd = {
       }
 
       <AdSlot />
-
-      <div class="share-box">
-        <p>觉得这篇内容有帮助？欢迎转发给同样关注 AI 提效的朋友，或在 X 上一起讨论。</p>
-        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-          <a class="btn btn-primary" href={xShareUrl} target="_blank" rel="noopener noreferrer">
-            分享到 X
-          </a>
-          {
-            SITE.xHandle && (
-              <a
-                class="btn btn-secondary"
-                href={`https://x.com/${SITE.xHandle}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                关注 @{SITE.xHandle}
-              </a>
-            )
-          }
-        </div>
-      </div>
     </div>
 
     {

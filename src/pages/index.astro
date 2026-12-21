@@ -22,18 +22,6 @@ const featuredPosts = allPosts.filter((p) => p.data.featured);
       <a class="btn btn-primary" href="/category/papers/">浏览论文速递</a>
       <a class="btn btn-secondary" href="/category/notes/">看我的心得</a>
       <a class="btn btn-secondary" href="/category/components/">组件库推荐</a>
-      {
-        SITE.xHandle && (
-          <a
-            class="btn btn-secondary"
-            href={`https://x.com/${SITE.xHandle}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            在 X 上关注 @{SITE.xHandle}
-          </a>
-        )
-      }
       <a class="btn btn-secondary" href="/rss.xml">RSS 订阅</a>
     </div>
   </section>

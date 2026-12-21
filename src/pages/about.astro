@@ -36,18 +36,7 @@ import { SITE } from '../site.config';
 
     <h2>订阅与联系</h2>
     <p>
-      你可以通过 <a href="/rss.xml">RSS</a> 订阅本站最新文章
-      {
-        SITE.xHandle && (
-          <>
-            ，或在 X 上关注{' '}
-            <a href={`https://x.com/${SITE.xHandle}`} target="_blank" rel="noopener noreferrer">
-              @{SITE.xHandle}
-            </a>
-          </>
-        )
-      }
-      。如果你有内容建议、工具推荐、版权核实或合作交流，欢迎直接发邮件至{' '}
+      你可以通过 <a href="/rss.xml">RSS</a> 订阅本站最新文章。如果你有内容建议、工具推荐、版权核实或合作交流，欢迎直接发邮件至{' '}
       <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>，或前往{' '}
       <a href="/contact/">联系我们</a> 页面查看详情。
     </p>

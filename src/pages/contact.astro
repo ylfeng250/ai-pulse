@@ -22,16 +22,6 @@ import { SITE } from '../site.config';
         <strong>电子邮箱</strong>：
         <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>
       </li>
-      {
-        SITE.xHandle && (
-          <li>
-            <strong>X（Twitter）</strong>：
-            <a href={`https://x.com/${SITE.xHandle}`} target="_blank" rel="noopener noreferrer">
-              @{SITE.xHandle}
-            </a>
-          </li>
-        )
-      }
     </ul>
 
     <p>收到邮件后通常会在 1~3 个工作日内回复。</p>
