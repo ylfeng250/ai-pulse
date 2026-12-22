@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Uppy 文件上传组件与边界处理演示</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@uppy/core@6.4.0/dist/style.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@uppy/dashboard@6.0.4/dist/style.min.css" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --panel: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --warn: #d97706;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-height: 440px;
+      padding: 10px 12px;
+      gap: 8px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      flex-shrink: 0;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--panel);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .seg button.active {
+      background: var(--card);
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .seg button.active.naive {
+      color: var(--danger);
+    }
+
+    .btn {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 9px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: #f1f5f9;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #1d4ed8;
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: #fff;
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-soft);
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      padding: 2px 4px;
+    }
+
+    .toggle-label input {
+      margin: 0;
+      accent-color: var(--warn);
+    }
+
+    .main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 240px;
+      gap: 8px;
+    }
+
+    .main.single {
+      grid-template-columns: 1fr;
+    }
+
+    .pane {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #uppy-mount {
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* 紧凑适配 440px iframe 中的 Uppy Dashboard */
+    .uppy-Dashboard-inner {
+      border: 0 !important;
+      border-radius: 0 !important;
+    }
+
+    .log-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .log-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .log-item {
+      padding: 5px 7px;
+      border-radius: 6px;
+      background: var(--panel);
+      border-left: 3px solid var(--primary);
+      word-break: break-word;
+    }
+
+    .log-item.ok {
+      border-left-color: var(--success);
+      background: var(--success-soft);
+    }
+
+    .log-item.err {
+      border-left-color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    .log-item.warn {
+      border-left-color: var(--warn);
+      background: #fffbeb;
+    }
+
+    .log-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      margin-right: 4px;
+    }
+
+    /* 裸写对照模式 */
+    .naive-wrap {
+      display: grid;
+      grid-template-columns: 1fr 240px;
+      gap: 8px;
+      height: 100%;
+    }
+
+    .naive-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .naive-drop {
+      border: 2px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 14px 10px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      background: #f8fafc;
+      transition: border-color 0.1s, background 0.1s;
+    }
+
+    .naive-drop.over {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .naive-drop-inner {
+      display: inline-block;
+      padding: 4px 8px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-top: 6px;
+      font-size: 11px;
+    }
+
+    .naive-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+    }
+
+    .naive-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 8px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: #fff;
+    }
+
+    .naive-item img {
+      width: 28px;
+      height: 28px;
+      object-fit: cover;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .naive-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .naive-name {
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .naive-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .stat-pill {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 680px) {
+      .main,
+      .naive-wrap {
+        grid-template-columns: 1fr;
+      }
+
+      .log-pane {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="toolbar">
+      <div class="controls">
+        <div class="seg" role="tablist" aria-label="演示模式切换">
+          <button id="btn-uppy" class="active" type="button" role="tab" aria-selected="true">Uppy 方案</button>
+          <button id="btn-naive" type="button" role="tab" aria-selected="false">Agent 裸写对照</button>
+        </div>
+        <button id="btn-sample-img" class="btn btn-primary" type="button">+ 生成示例图</button>
+        <button id="btn-dup" class="btn" type="button">+ 同名重复文件</button>
+        <button id="btn-invalid" class="btn btn-danger" type="button">+ 超限/非法格式</button>
+      </div>
+      <label class="toggle-label" title="开启后模拟上传到 55% 时网络中断，可测试 Uppy 单文件重试">
+        <input id="chk-fail" type="checkbox" />
+        <span>模拟 55% 断网</span>
+      </label>
+    </div>
+
+    <!-- Uppy 模式 -->
+    <div id="view-uppy" class="main">
+      <div class="pane">
+        <div id="uppy-mount"></div>
+      </div>
+      <aside class="pane log-pane" aria-label="Uppy 边界事件日志">
+        <div class="log-head">
+          <span>边界处理日志</span>
+          <button id="btn-clear-log" class="btn" type="button" style="padding: 2px 6px; font-size: 11px;">清空</button>
+        </div>
+        <div id="log-list" class="log-list">
+          <div class="log-item">
+            <span class="log-tag">ready</span>
+            已启用 <code>restrictions</code>（单文件 ≤ 2MB、最多 5 个、仅图片/PDF/MD/TXT）与中文语言包。
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 裸写对照模式 -->
+    <div id="view-naive" class="naive-wrap hidden">
+      <div class="naive-box">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;">
+          <span style="font-size: 12px; font-weight: 600;">手写 &lt;input type="file"&gt; 常见翻车现场</span>
+          <div style="display: flex; gap: 6px; align-items: center;">
+            <span id="naive-flicker" class="stat-pill">dragleave 误触发: 0 次</span>
+            <span id="naive-leak" class="stat-pill">未释放 Blob URL: 0</span>
+          </div>
+        </div>
+
+        <div id="naive-drop" class="naive-drop">
+          <div>把文件拖到这里（移过下方子标签会触发经典 <code>dragleave</code> 闪烁）</div>
+          <label class="naive-drop-inner" style="cursor: pointer;">
+            <span>点我选择图片（accept="image/*"，但拖拽/代码追加仍会漏入 .exe）</span>
+            <input id="naive-input" type="file" accept="image/*" multiple style="display: none;" />
+          </label>
+        </div>
+
+        <div id="naive-list" class="naive-list">
+          <div style="color: var(--muted); font-size: 12px; text-align: center; padding: 18px 8px;">
+            点击上方按钮尝试添加重复文件或 3.2MB .exe 文件，观察裸写代码如何漏过边界校验。
+          </div>
+        </div>
+      </div>
+
+      <aside class="pane log-pane">
+        <div class="log-head">
+          <span>裸写缺陷观测</span>
+        </div>
+        <div id="naive-log" class="log-list">
+          <div class="log-item err">
+            <span class="log-tag">隐患 1</span>
+            <code>accept="image/*"</code> 仅过滤系统文件弹窗，无法拦截拖拽或剪贴板放入的非法后缀。
+          </div>
+          <div class="log-item err">
+            <span class="log-tag">隐患 2</span>
+            未记录已选文件指纹，同一文件连点两次直接重复进队列。
+          </div>
+          <div class="log-item err">
+            <span class="log-tag">隐患 3</span>
+            删除预览项时未调用 <code>URL.revokeObjectURL()</code>，持续泄漏内存。
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module">
+    import Uppy from 'https://esm.sh/@uppy/core@6.4.0';
+    import Dashboard from 'https://esm.sh/@uppy/dashboard@6.0.4';
+    import zhCN from 'https://esm.sh/@uppy/locales@5.3.3/zh_CN';
+
+    const logList = document.getElementById('log-list');
+    const chkFail = document.getElementById('chk-fail');
+    const btnUppy = document.getElementById('btn-uppy');
+    const btnNaive = document.getElementById('btn-naive');
+    const viewUppy = document.getElementById('view-uppy');
+    const viewNaive = document.getElementById('view-naive');
+
+    let mode = 'uppy';
+    let sampleSeq = 1;
+
+    function appendLog(tag, message, type = '') {
+      const div = document.createElement('div');
+      div.className = `log-item ${type}`.trim();
+      div.innerHTML = `<span class="log-tag">${escapeHtml(tag)}</span>${escapeHtml(message)}`;
+      logList.prepend(div);
+      while (logList.children.length > 24) {
+        logList.lastElementChild.remove();
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // 初始化 Uppy（v6.4）
+    const uppy = new Uppy({
+      id: 'ai-pulse-uppy-demo',
+      autoProceed: false,
+      locale: zhCN,
+      restrictions: {
+        maxFileSize: 2 * 1024 * 1024,
+        maxNumberOfFiles: 5,
+        allowedFileTypes: ['image/*', '.pdf', '.md', '.txt'],
+      },
+    }).use(Dashboard, {
+      target: '#uppy-mount',
+      inline: true,
+      width: '100%',
+      height: 365,
+      showProgressDetails: true,
+      proudlyDisplayPoweredByUppy: false,
+      note: '限制：单文件 ≤ 2 MB，最多 5 个（图片 / PDF / MD / TXT）',
+      metaFields: [
+        { id: 'name', name: '文件名', placeholder: '输入新文件名' },
+        { id: 'caption', name: '备注', placeholder: '可选文件说明' },
+      ],
+    });
+
+    // 启用断点暂停/继续与单文件取消能力
+    uppy.setState({
+      capabilities: {
+        ...uppy.getState().capabilities,
+        resumableUploads: true,
+        individualCancellation: true,
+      },
+    });
+
+    // 注册本地模拟分片上传器（无外部网络依赖，可真实演示进度、暂停、失败与重试）
+    const activeTimers = new Map();
+    const fileProgress = new Map();
+
+    const mockUploader = (fileIDs) => {
+      const tasks = fileIDs.map((fileID) => new Promise((resolve) => {
+        const current = uppy.getFile(fileID);
+        if (!current) return resolve();
+
+        let uploaded = fileProgress.get(fileID) || 0;
+        const total = Math.max(current.size || 1024, 1024);
+        let settled = false;
+        let failedOnce = false;
+
+        const finish = () => {
+          const timer = activeTimers.get(fileID);
+          if (timer) {
+            clearInterval(timer);
+            activeTimers.delete(fileID);
+          }
+          if (!settled) {
+            settled = true;
+            resolve();
+          }
+        };
+
+        const tick = () => {
+          const latest = uppy.getFile(fileID);
+          if (!latest) {
+            finish();
+            return;
+          }
+          if (latest.isPaused) return;
+
+          const step = Math.max(Math.round(total * 0.14), 128);
+          uploaded = Math.min(total, uploaded + step);
+          fileProgress.set(fileID, uploaded);
+
+          if (chkFail.checked && !failedOnce && uploaded / total >= 0.55) {
+            failedOnce = true;
+            const err = new Error('模拟网络波动（55% 中断），请点击文件右侧重试图标');
+            uppy.emit('upload-error', latest, err);
+            finish();
+            return;
+          }
+
+          uppy.emit('upload-progress', latest, {
+            uploader: mockUploader,
+            bytesUploaded: uploaded,
+            bytesTotal: total,
+          });
+
+          if (uploaded >= total) {
+            fileProgress.delete(fileID);
+            uppy.emit('upload-success', latest, {
+              status: 200,
+              uploadURL: `https://example.invalid/uploads/${encodeURIComponent(latest.name)}`,
+            });
+            finish();
+          }
+        };
+
+        const timer = setInterval(tick, 180);
+        activeTimers.set(fileID, timer);
+        tick();
+      }));
+
+      return Promise.all(tasks);
+    };
+
+    uppy.addUploader(mockUploader);
+
+    uppy.on('file-added', (file) => {
+      appendLog('file-added', `已加入队列：${file.name} (${(file.size / 1024).toFixed(1)} KB)`, 'ok');
+    });
+
+    uppy.on('restriction-failed', (file, error) => {
+      appendLog('restriction-failed', `${file?.name || '文件'} 被拦截：${error.message}`, 'err');
+    });
+
+    uppy.on('thumbnail:generated', (file) => {
+      appendLog('thumbnail', `已异步生成缩略图并托管生命周期：${file.name}`);
+    });
+
+    uppy.on('upload-pause', (file, isPaused) => {
+      appendLog('upload-pause', `${file?.name} ${isPaused ? '已暂停上传' : '已恢复上传'}`, 'warn');
+    });
+
+    uppy.on('upload-retry', (file) => {
+      chkFail.checked = false;
+      appendLog('upload-retry', `重试上传：${file?.name}（取消了断网模拟开关）`, 'warn');
+    });
+
+    uppy.on('upload-error', (file, error) => {
+      appendLog('upload-error', `${file?.name} 失败：${error.message}`, 'err');
+    });
+
+    uppy.on('upload-success', (file) => {
+      appendLog('upload-success', `上传完成：${file.name}`, 'ok');
+    });
+
+    uppy.on('file-removed', (file) => {
+      const timer = activeTimers.get(file.id);
+      if (timer) {
+        clearInterval(timer);
+        activeTimers.delete(file.id);
+      }
+      fileProgress.delete(file.id);
+      appendLog('file-removed', `已移除并清理资源：${file.name}`);
+    });
+
+    document.getElementById('btn-clear-log').addEventListener('click', () => {
+      logList.innerHTML = '';
+    });
+
+    // 生成真实 Canvas PNG Blob 作为测试文件
+    async function makeSamplePngFile(name) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 240;
+      canvas.height = 150;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 240, 150);
+      grad.addColorStop(0, '#2563eb');
+      grad.addColorStop(1, '#059669');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 240, 150);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.fillText(name, 16, 78);
+      ctx.font = '12px sans-serif';
+      ctx.fillText('AI Pulse · Uppy Demo', 16, 102);
+
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      return new File([blob], name, { type: 'image/png' });
+    }
+
+    function makeOversizedExeFile() {
+      const bytes = new Uint8Array(3.2 * 1024 * 1024);
+      return new File([bytes], 'setup-installer.exe', { type: 'application/x-msdownload' });
+    }
+
+    // 裸写模式状态
+    const naiveDrop = document.getElementById('naive-drop');
+    const naiveInput = document.getElementById('naive-input');
+    const naiveList = document.getElementById('naive-list');
+    const naiveFlickerEl = document.getElementById('naive-flicker');
+    const naiveLeakEl = document.getElementById('naive-leak');
+    const naiveLog = document.getElementById('naive-log');
+
+    let naiveFiles = [];
+    let flickerCount = 0;
+    let leakedUrls = 0;
+
+    function addNaiveLog(tag, msg) {
+      const div = document.createElement('div');
+      div.className = 'log-item err';
+      div.innerHTML = `<span class="log-tag">${escapeHtml(tag)}</span>${escapeHtml(msg)}`;
+      naiveLog.prepend(div);
+    }
+
+    function renderNaiveList() {
+      naiveLeakEl.textContent = `未释放 Blob URL: ${leakedUrls}`;
+      if (naiveFiles.length === 0) {
+        naiveList.innerHTML = '<div style="color: var(--muted); font-size: 12px; text-align: center; padding: 18px 8px;">队列为空。点击上方按钮试试添加超限/非法文件或重复文件。</div>';
+        return;
+      }
+      naiveList.innerHTML = '';
+      naiveFiles.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'naive-item';
+        const thumb = item.previewUrl
+          ? `<img src="${item.previewUrl}" alt="" />`
+          : `<div style="width:28px;height:28px;border-radius:4px;background:#fee2e2;color:#dc2626;display:grid;place-items:center;font-size:10px;font-weight:700;">EXE</div>`;
+        row.innerHTML = `
+          ${thumb}
+          <div class="naive-meta">
+            <div class="naive-name">${escapeHtml(item.file.name)}</div>
+            <div class="naive-sub">${(item.file.size / 1024).toFixed(1)} KB · ${escapeHtml(item.file.type || 'unknown')}</div>
+          </div>
+          <button type="button" class="btn btn-danger" data-idx="${idx}" style="padding:2px 6px;font-size:11px;">删除</button>
+        `;
+        row.querySelector('button').addEventListener('click', () => {
+          // 故意复现 Agent 裸写常见问题：只 splice 数组，忘记 revokeObjectURL
+          naiveFiles.splice(idx, 1);
+          addNaiveLog('内存泄漏', `删除了条目，但未释放此前生成的 Blob URL（累计泄漏 ${leakedUrls} 个）`);
+          renderNaiveList();
+        });
+        naiveList.appendChild(row);
+      });
+    }
+
+    function addNaiveFile(file) {
+      let previewUrl = '';
+      if (file.type.startsWith('image/')) {
+        previewUrl = URL.createObjectURL(file);
+        leakedUrls += 1;
+      }
+      const isDup = naiveFiles.some((f) => f.file.name === file.name);
+      naiveFiles.push({ file, previewUrl });
+      if (isDup) {
+        addNaiveLog('重复入队', `同名文件 ${file.name} 被再次加入队列`);
+      } else if (file.size > 2 * 1024 * 1024 || file.name.endsWith('.exe')) {
+        addNaiveLog('越权文件', `非法/超限文件 ${file.name} (${(file.size / 1024 / 1024).toFixed(1)} MB) 直接混入队列`);
+      } else {
+        addNaiveLog('已添加', `${file.name} 直接入队（无进度、无重试、无 ARIA 播报）`);
+      }
+      renderNaiveList();
+    }
+
+    // 故意复现未处理子元素的 dragover/dragleave 闪烁 bug
+    naiveDrop.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      naiveDrop.classList.add('over');
+    });
+    naiveDrop.addEventListener('dragleave', () => {
+      naiveDrop.classList.remove('over');
+      flickerCount += 1;
+      naiveFlickerEl.textContent = `dragleave 误触发: ${flickerCount} 次`;
+    });
+    naiveDrop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      naiveDrop.classList.remove('over');
+      for (const f of e.dataTransfer?.files || []) {
+        addNaiveFile(f);
+      }
+    });
+    naiveInput.addEventListener('change', (e) => {
+      for (const f of e.target.files || []) {
+        addNaiveFile(f);
+      }
+      e.target.value = '';
+    });
+
+    // 顶部模式切换
+    function setMode(next) {
+      mode = next;
+      const isUppy = mode === 'uppy';
+      btnUppy.classList.toggle('active', isUppy);
+      btnNaive.classList.toggle('active', !isUppy);
+      btnNaive.classList.toggle('naive', !isUppy);
+      btnUppy.setAttribute('aria-selected', String(isUppy));
+      btnNaive.setAttribute('aria-selected', String(!isUppy));
+      viewUppy.classList.toggle('hidden', !isUppy);
+      viewNaive.classList.toggle('hidden', isUppy);
+    }
+
+    btnUppy.addEventListener('click', () => setMode('uppy'));
+    btnNaive.addEventListener('click', () => setMode('naive'));
+
+    // 顶部测试按钮
+    document.getElementById('btn-sample-img').addEventListener('click', async () => {
+      const name = `demo-photo-${sampleSeq++}.png`;
+      const file = await makeSamplePngFile(name);
+      if (mode === 'uppy') {
+        try {
+          uppy.addFile({ name: file.name, type: file.type, data: file });
+        } catch (err) {
+          appendLog('addFile-error', err.message, 'err');
+        }
+      } else {
+        addNaiveFile(file);
+      }
+    });
+
+    document.getElementById('btn-dup').addEventListener('click', async () => {
+      const file = await makeSamplePngFile('duplicate-cover.png');
+      if (mode === 'uppy') {
+        try {
+          uppy.addFile({ name: file.name, type: file.type, data: file });
+        } catch (err) {
+          appendLog('noDuplicates', `已拦截重复文件：${file.name}`, 'warn');
+        }
+      } else {
+        addNaiveFile(file);
+      }
+    });
+
+    document.getElementById('btn-invalid').addEventListener('click', () => {
+      const badFile = makeOversizedExeFile();
+      if (mode === 'uppy') {
+        try {
+          uppy.addFile({ name: badFile.name, type: badFile.type, data: badFile });
+        } catch (err) {
+          // restriction-failed 事件已记录具体原因
+        }
+      } else {
+        addNaiveFile(badFile);
+      }
+    });
+  </script>
+</body>
+</html>
