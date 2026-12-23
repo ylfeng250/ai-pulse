@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apache ECharts 6 边界处理与响应式交互演示</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-height: 440px;
+      padding: 10px 12px;
+      gap: 8px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 6px 10px;
+      flex-shrink: 0;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: #f1f5f9;
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .seg button.active {
+      background: #ffffff;
+      color: #2563eb;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .seg button.active.naive {
+      color: #dc2626;
+    }
+
+    .action-btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .action-btn:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
+
+    .action-btn.active {
+      background: #eff6ff;
+      border-color: #3b82f6;
+      color: #1d4ed8;
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: #334155;
+      cursor: pointer;
+      user-select: none;
+      padding: 2px 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1e40af;
+      font-weight: 600;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .badge.naive {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .stage-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      background: #f1f5f9;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 8px;
+      overflow: hidden;
+    }
+
+    .chart-card {
+      position: relative;
+      width: 100%;
+      max-width: 100%;
+      height: 100%;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      transition: width 0.28s ease;
+      overflow: hidden;
+    }
+
+    .chart-card.narrow {
+      width: 320px;
+    }
+
+    #echarts-box {
+      width: 100%;
+      height: 100%;
+    }
+
+    #naive-box {
+      display: none;
+      width: 100%;
+      height: 100%;
+      position: relative;
+      padding: 8px 10px;
+    }
+
+    .naive-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+
+    .naive-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      font-size: 11px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      display: none;
+      z-index: 10;
+    }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 11px;
+      color: #475569;
+      flex-shrink: 0;
+    }
+
+    .status-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .status-strong {
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    .status-warn {
+      font-weight: 600;
+      color: #dc2626;
+    }
+
+    .status-ok {
+      font-weight: 600;
+      color: #059669;
+    }
+
+    .fallback-msg {
+      padding: 24px;
+      text-align: center;
+      color: #dc2626;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="toolbar">
+      <div class="controls">
+        <div class="seg" role="tablist" aria-label="渲染模式切换">
+          <button id="btn-echarts" class="active" type="button">ECharts 6 托管</button>
+          <button id="btn-naive" type="button">Agent 裸写对照</button>
+        </div>
+        <button id="btn-random" class="action-btn" type="button">随机新数据</button>
+        <button id="btn-outlier" class="action-btn" type="button">含负数/极端峰值</button>
+        <button id="btn-narrow" class="action-btn" type="button">模拟窄屏 320px</button>
+        <label class="toggle-label">
+          <input id="chk-decal" type="checkbox" checked />
+          无障碍纹理 (Decal)
+        </label>
+      </div>
+      <span id="mode-badge" class="badge">ResizeObserver + ARIA + 边界自适应</span>
+    </div>
+
+    <div class="stage-wrap">
+      <div id="chart-card" class="chart-card">
+        <div id="echarts-box"></div>
+        <div id="naive-box"></div>
+      </div>
+    </div>
+
+    <div class="status-bar">
+      <span class="status-item">容器宽度：<span id="stat-width" class="status-strong">-</span></span>
+      <span class="status-item">ResizeObserver 同步：<span id="stat-resize" class="status-ok">0 次</span></span>
+      <span class="status-item">无障碍：<span id="stat-aria" class="status-ok">-</span></span>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/echarts@6/dist/echarts.min.js"></script>
+  <script>
+    (function () {
+      const MONTHS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月'];
+      let mode = 'echarts';
+      let isNarrow = false;
+      let isOutlier = false;
+      let resizeCount = 0;
+      let chart = null;
+
+      let currentData = {
+        revenue: [120, 148, 132, 185, 210, 196, 240, 275],
+        growth: [18, 23, -10, 40, 14, -6, 22, 15],
+      };
+
+      const btnEcharts = document.getElementById('btn-echarts');
+      const btnNaive = document.getElementById('btn-naive');
+      const btnRandom = document.getElementById('btn-random');
+      const btnOutlier = document.getElementById('btn-outlier');
+      const btnNarrow = document.getElementById('btn-narrow');
+      const chkDecal = document.getElementById('chk-decal');
+      const modeBadge = document.getElementById('mode-badge');
+      const chartCard = document.getElementById('chart-card');
+      const echartsBox = document.getElementById('echarts-box');
+      const naiveBox = document.getElementById('naive-box');
+      const statWidth = document.getElementById('stat-width');
+      const statResize = document.getElementById('stat-resize');
+      const statAria = document.getElementById('stat-aria');
+
+      function formatAxisNumber(val) {
+        if (Math.abs(val) >= 1000) {
+          return (val / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+        }
+        return String(val);
+      }
+
+      function buildEChartsOption() {
+        const decalEnabled = chkDecal.checked;
+        return {
+          animationDuration: 380,
+          animationDurationUpdate: 320,
+          aria: {
+            enabled: true,
+            decal: {
+              show: decalEnabled,
+            },
+          },
+          tooltip: {
+            trigger: 'axis',
+            confine: true,
+            axisPointer: {
+              type: 'shadow',
+            },
+          },
+          legend: {
+            top: 6,
+            left: 'center',
+            itemWidth: 12,
+            itemHeight: 8,
+            textStyle: {
+              fontSize: 11,
+            },
+          },
+          grid: {
+            left: 14,
+            right: 16,
+            top: 38,
+            bottom: 12,
+            containLabel: true,
+          },
+          xAxis: {
+            type: 'category',
+            data: MONTHS,
+            axisLabel: {
+              fontSize: 11,
+              hideOverlap: true,
+            },
+          },
+          yAxis: [
+            {
+              type: 'value',
+              name: '营收(万)',
+              nameTextStyle: { fontSize: 10, color: '#64748b' },
+              axisLabel: {
+                fontSize: 11,
+                formatter: formatAxisNumber,
+              },
+            },
+            {
+              type: 'value',
+              name: '环比%',
+              nameTextStyle: { fontSize: 10, color: '#64748b' },
+              axisLabel: {
+                fontSize: 11,
+                formatter: '{value}%',
+              },
+              splitLine: { show: false },
+            },
+          ],
+          series: [
+            {
+              name: '月度营收',
+              type: 'bar',
+              data: currentData.revenue,
+              barMaxWidth: 28,
+              itemStyle: {
+                borderRadius: [4, 4, 0, 0],
+              },
+            },
+            {
+              name: '环比增速',
+              type: 'line',
+              yAxisIndex: 1,
+              smooth: true,
+              data: currentData.growth,
+            },
+          ],
+        };
+      }
+
+      function syncAriaStatus() {
+        if (mode === 'naive') {
+          statAria.textContent = '缺失 aria-label 与纹理';
+          statAria.className = 'status-warn';
+          return;
+        }
+        const label =
+          echartsBox.getAttribute('aria-label') ||
+          echartsBox.querySelector('[aria-label]')?.getAttribute('aria-label') ||
+          '已自动生成 ARIA 图表摘要';
+        const shortLabel = label.length > 26 ? label.slice(0, 26) + '…' : label;
+        statAria.textContent = (chkDecal.checked ? '已开启纹理 · ' : '') + shortLabel;
+        statAria.className = 'status-ok';
+      }
+
+      function renderECharts() {
+        if (!window.echarts) {
+          echartsBox.innerHTML =
+            '<div class="fallback-msg">ECharts CDN 资源未能加载，请检查网络连接后刷新。</div>';
+          return;
+        }
+        if (!chart) {
+          chart = window.echarts.init(echartsBox);
+        }
+        chart.setOption(buildEChartsOption(), { notMerge: true });
+        syncAriaStatus();
+      }
+
+      function renderNaive() {
+        const w = 620; // Agent 常见错误：写死固定宽度 SVG，未响应容器缩窄
+        const h = 230;
+        const padLeft = 36;
+        const padBottom = 26;
+        const padTop = 14;
+        const chartH = h - padBottom - padTop;
+        const barW = 34;
+        const gap = 36;
+        const maxHardcoded = 280; // Agent 常见错误：写死 Y 轴上限，负值与超大峰值全部失真
+
+        let barsHtml = '';
+        let labelsHtml = '';
+        currentData.revenue.forEach((val, idx) => {
+          const x = padLeft + 18 + idx * (barW + gap);
+          const barHeight = (val / maxHardcoded) * chartH;
+          const y = padTop + chartH - barHeight;
+          barsHtml += `<rect class="naive-bar" data-idx="${idx}" x="${x}" y="${y}" width="${barW}" height="${Math.max(barHeight, 4)}" rx="3" fill="#ef4444" style="cursor:pointer" />`;
+          labelsHtml += `<text x="${x + barW / 2}" y="${h - 8}" text-anchor="middle" font-size="11" fill="#64748b">${MONTHS[idx]}</text>`;
+        });
+
+        naiveBox.innerHTML = `
+          <div class="naive-title">Agent 手写固定宽高 SVG（硬编码 Y 轴 [0, 280] · 无 ResizeObserver · Tooltip 未做边界约束）</div>
+          <svg width="${w}" height="${h}" style="display:block; background:#fff7ed; border-radius:6px;">
+            <line x1="${padLeft}" y1="${padTop}" x2="${padLeft}" y2="${padTop + chartH}" stroke="#cbd5e1" />
+            <line x1="${padLeft}" y1="${padTop + chartH}" x2="${w - 10}" y2="${padTop + chartH}" stroke="#cbd5e1" />
+            <text x="6" y="${padTop + 8}" font-size="10" fill="#64748b">280</text>
+            <text x="16" y="${padTop + chartH}" font-size="10" fill="#64748b">0</text>
+            ${barsHtml}
+            ${labelsHtml}
+          </svg>
+          <div id="naive-tip" class="naive-tooltip"></div>
+        `;
+
+        const tip = document.getElementById('naive-tip');
+        naiveBox.querySelectorAll('.naive-bar').forEach((bar) => {
+          bar.addEventListener('mousemove', (e) => {
+            const idx = Number(bar.getAttribute('data-idx'));
+            const rect = naiveBox.getBoundingClientRect();
+            // 故意不做 right boundary 裁剪，演示右边缘 Tooltip 溢出被容器裁切
+            tip.style.display = 'block';
+            tip.style.left = (e.clientX - rect.left + 12) + 'px';
+            tip.style.top = (e.clientY - rect.top - 10) + 'px';
+            tip.textContent = `${MONTHS[idx]}：营收 ${currentData.revenue[idx]} 万 / 环比 ${currentData.growth[idx]}%`;
+          });
+          bar.addEventListener('mouseleave', () => {
+            tip.style.display = 'none';
+          });
+        });
+
+        syncAriaStatus();
+      }
+
+      function render() {
+        if (mode === 'echarts') {
+          echartsBox.style.display = 'block';
+          naiveBox.style.display = 'none';
+          btnEcharts.classList.add('active');
+          btnNaive.classList.remove('active', 'naive');
+          modeBadge.textContent = 'ResizeObserver + ARIA + 边界自适应';
+          modeBadge.className = 'badge';
+          chkDecal.disabled = false;
+          renderECharts();
+          statResize.textContent = `${resizeCount} 次`;
+          statResize.className = 'status-ok';
+        } else {
+          if (chart) {
+            chart.dispose();
+            chart = null;
+          }
+          echartsBox.style.display = 'none';
+          naiveBox.style.display = 'block';
+          btnNaive.classList.add('active', 'naive');
+          btnEcharts.classList.remove('active');
+          modeBadge.textContent = '裸写 SVG：溢出裁切 + 负值失真';
+          modeBadge.className = 'badge naive';
+          chkDecal.disabled = true;
+          renderNaive();
+          statResize.textContent = '未监听（缩窄直接裁切）';
+          statResize.className = 'status-warn';
+        }
+      }
+
+      btnEcharts.addEventListener('click', () => {
+        mode = 'echarts';
+        render();
+      });
+
+      btnNaive.addEventListener('click', () => {
+        mode = 'naive';
+        render();
+      });
+
+      btnRandom.addEventListener('click', () => {
+        isOutlier = false;
+        btnOutlier.classList.remove('active');
+        currentData = {
+          revenue: MONTHS.map(() => Math.floor(80 + Math.random() * 260)),
+          growth: MONTHS.map(() => Math.floor(-25 + Math.random() * 75)),
+        };
+        render();
+      });
+
+      btnOutlier.addEventListener('click', () => {
+        isOutlier = !isOutlier;
+        btnOutlier.classList.toggle('active', isOutlier);
+        if (isOutlier) {
+          currentData = {
+            revenue: [180, -140, 320, 1950, -260, 410, 1380, 620],
+            growth: [12, -178, 328, 509, -113, 258, 236, -55],
+          };
+        } else {
+          currentData = {
+            revenue: [120, 148, 132, 185, 210, 196, 240, 275],
+            growth: [18, 23, -10, 40, 14, -6, 22, 15],
+          };
+        }
+        render();
+      });
+
+      btnNarrow.addEventListener('click', () => {
+        isNarrow = !isNarrow;
+        chartCard.classList.toggle('narrow', isNarrow);
+        btnNarrow.classList.toggle('active', isNarrow);
+        btnNarrow.textContent = isNarrow ? '恢复宽屏布局' : '模拟窄屏 320px';
+      });
+
+      chkDecal.addEventListener('change', () => {
+        if (mode === 'echarts') {
+          renderECharts();
+        }
+      });
+
+      const ro = new ResizeObserver((entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        const w = Math.round(entry.contentRect.width);
+        statWidth.textContent = `${w}px`;
+        if (mode === 'echarts' && chart) {
+          resizeCount += 1;
+          chart.resize();
+          statResize.textContent = `${resizeCount} 次`;
+        }
+      });
+      ro.observe(chartCard);
+
+      window.addEventListener('beforeunload', () => {
+        ro.disconnect();
+        if (chart) {
+          chart.dispose();
+          chart = null;
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
