@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Open Props 设计 Token 交互演示：主题、阴影、层级与缓动</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/open-props@1.7.23/open-props.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/open-props@1.7.23/normalize.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/open-props@1.7.23/theme.light.switch.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/open-props@1.7.23/theme.dark.switch.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/open-props@1.7.23/buttons.min.css" />
+  <style>
+    :root {
+      --brand: var(--indigo-6);
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-sans);
+    }
+
+    .demo-shell {
+      height: 100vh;
+      max-height: 440px;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface-2);
+      color: var(--text-1);
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--size-2);
+      padding: var(--size-2) var(--size-3);
+      background: var(--surface-1);
+      border-bottom: var(--border-size-1) solid var(--surface-3);
+      flex-shrink: 0;
+    }
+
+    .segmented {
+      display: inline-flex;
+      padding: var(--size-1);
+      gap: var(--size-1);
+      background: var(--surface-2);
+      border-radius: var(--radius-2);
+      border: var(--border-size-1) solid var(--surface-3);
+    }
+
+    .seg-btn {
+      font-size: var(--font-size-0);
+      padding: var(--size-1) var(--size-2);
+      border-radius: var(--radius-2);
+      border: none;
+      background: transparent;
+      color: var(--text-2);
+      box-shadow: none;
+      text-shadow: none;
+      cursor: pointer;
+      transition: background-color 0.2s var(--ease-2), color 0.2s var(--ease-2);
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--surface-1);
+      color: var(--text-1);
+      box-shadow: var(--shadow-1);
+      font-weight: var(--font-weight-6);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: var(--size-2);
+    }
+
+    .chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px var(--size-2);
+      border-radius: var(--radius-round);
+      background: var(--surface-3);
+      color: var(--text-1);
+    }
+
+    .main-area {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: var(--size-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--size-2);
+    }
+
+    .tabs-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--size-2);
+    }
+
+    .tab-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--size-1);
+    }
+
+    .tab-pill {
+      font-size: var(--font-size-0);
+      padding: var(--size-1) var(--size-2);
+      border-radius: var(--radius-2);
+      border: var(--border-size-1) solid var(--surface-3);
+      background: var(--surface-1);
+      color: var(--text-2);
+      box-shadow: none;
+      text-shadow: none;
+      cursor: pointer;
+    }
+
+    .tab-pill.active {
+      border-color: var(--indigo-5);
+      color: var(--link);
+      font-weight: var(--font-weight-6);
+    }
+
+    .panel {
+      display: none;
+      gap: var(--size-3);
+    }
+
+    .panel.active {
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+
+    @media (min-width: 640px) {
+      .panel.active {
+        grid-template-columns: 1.15fr 0.85fr;
+      }
+    }
+
+    /* Token-based card */
+    .token-card {
+      background: var(--surface-1);
+      color: var(--text-1);
+      border: var(--border-size-1) solid var(--surface-3);
+      border-radius: var(--radius-3);
+      padding: var(--size-3);
+      box-shadow: var(--demo-shadow, var(--shadow-3));
+      transition: box-shadow 0.25s var(--ease-3), transform 0.25s var(--ease-spring-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--size-2);
+    }
+
+    .token-card h3 {
+      margin: 0;
+      font-size: var(--font-size-2);
+      line-height: var(--font-lineheight-1);
+    }
+
+    .token-card p {
+      margin: 0;
+      font-size: var(--font-size-0);
+      color: var(--text-2);
+    }
+
+    /* Naive hardcoded card intentionally reproduces common Agent mistakes */
+    .demo-shell.naive-mode .token-card {
+      background: #ffffff;
+      color: #64748b;
+      border: 1px solid #e2e8f0;
+      border-radius: 11px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .demo-shell.naive-mode .token-card h3 {
+      color: #0f172a;
+    }
+
+    .demo-shell.naive-mode .token-card p {
+      color: #94a3b8;
+    }
+
+    .demo-shell.naive-mode .token-input {
+      background: #ffffff;
+      color: #cbd5e1;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+    }
+
+    .controls-card {
+      background: var(--surface-1);
+      border: var(--border-size-1) solid var(--surface-3);
+      border-radius: var(--radius-3);
+      padding: var(--size-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--size-2);
+    }
+
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: var(--size-1);
+    }
+
+    .control-row label {
+      font-size: var(--font-size-0);
+      color: var(--text-2);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .token-input {
+      width: 100%;
+      padding: var(--size-1) var(--size-2);
+      border-radius: var(--radius-2);
+      border: var(--border-size-1) solid var(--surface-4);
+      font-size: var(--font-size-1);
+      color: var(--text-1);
+    }
+
+    .code-box {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: var(--font-lineheight-2);
+      background: var(--surface-2);
+      border: var(--border-size-1) solid var(--surface-3);
+      border-radius: var(--radius-2);
+      padding: var(--size-2);
+      color: var(--text-1);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .layer-stage {
+      position: relative;
+      height: 148px;
+      background: var(--surface-2);
+      border: var(--border-size-1) dashed var(--surface-4);
+      border-radius: var(--radius-2);
+      overflow: hidden;
+      padding: var(--size-2);
+    }
+
+    .layer-box {
+      position: absolute;
+      padding: var(--size-2) var(--size-3);
+      border-radius: var(--radius-2);
+      font-size: 12px;
+      font-weight: var(--font-weight-6);
+      box-shadow: var(--shadow-3);
+      border: var(--border-size-1) solid var(--surface-3);
+    }
+
+    .layer-card {
+      top: 16px;
+      left: 14px;
+      background: var(--surface-1);
+      color: var(--text-1);
+      z-index: var(--layer-1);
+    }
+
+    .layer-popover {
+      top: 44px;
+      left: 72px;
+      background: var(--indigo-6);
+      color: var(--gray-0);
+      z-index: var(--layer-3);
+    }
+
+    .layer-toast {
+      top: 76px;
+      left: 124px;
+      background: var(--green-7);
+      color: var(--gray-0);
+      z-index: var(--layer-5);
+    }
+
+    .demo-shell.naive-mode .layer-card {
+      z-index: 9999;
+    }
+    .demo-shell.naive-mode .layer-popover {
+      z-index: 50;
+    }
+    .demo-shell.naive-mode .layer-toast {
+      z-index: 100;
+    }
+
+    .motion-stage {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--size-2);
+      padding: var(--size-2);
+      background: var(--surface-2);
+      border-radius: var(--radius-2);
+      border: var(--border-size-1) solid var(--surface-3);
+      min-height: 76px;
+    }
+
+    .motion-pill {
+      padding: var(--size-2) var(--size-3);
+      border-radius: var(--radius-2);
+      background: var(--indigo-6);
+      color: var(--gray-0);
+      font-size: var(--font-size-0);
+      font-weight: var(--font-weight-6);
+      box-shadow: var(--shadow-2);
+      transition: transform 0.55s var(--demo-ease, var(--ease-spring-3));
+      will-change: transform;
+    }
+
+    .motion-pill.moved {
+      transform: translateX(88px);
+    }
+
+    .motion-pill.shake {
+      animation: var(--animation-shake-x);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--size-2);
+    }
+
+    .hint-text {
+      font-size: 11px;
+      color: var(--text-2);
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="demo-shell">
+    <header class="topbar">
+      <div class="segmented" role="group" aria-label="方案切换">
+        <button id="btn-tokens" type="button" class="seg-btn" aria-pressed="true">Open Props Token</button>
+        <button id="btn-naive" type="button" class="seg-btn" aria-pressed="false">Agent 裸写硬编码</button>
+      </div>
+
+      <div class="topbar-right">
+        <button id="btn-theme" type="button" style="font-size: 12px; padding: 4px 10px;">切换暗色</button>
+        <span id="theme-chip" class="chip">light</span>
+      </div>
+    </header>
+
+    <main class="main-area">
+      <div class="tabs-row">
+        <div class="tab-group" role="tablist">
+          <button type="button" class="tab-pill active" data-tab="panel-surface">1. 表面与阴影</button>
+          <button type="button" class="tab-pill" data-tab="panel-layer">2. 层级与标尺</button>
+          <button type="button" class="tab-pill" data-tab="panel-motion">3. 缓动与内置动画</button>
+        </div>
+        <span id="status-hint" class="hint-text">试试切换「暗色」与「Agent 裸写」对比效果</span>
+      </div>
+
+      <!-- Panel 1: Surface & Shadow -->
+      <section id="panel-surface" class="panel active">
+        <div id="preview-card" class="token-card">
+          <h3>发布前检查卡片</h3>
+          <p>Open Props 通过 <code>--surface-1..4</code> 与 <code>--shadow-strength</code> 自动适配暗色模式下的背景层级与投影可见度。</p>
+          <input class="token-input" type="text" value="https://api.example.com/v1/pulse" aria-label="API 地址" />
+          <div class="btn-row">
+            <button type="button" style="font-size: 12px;">保存配置</button>
+            <button type="reset" style="font-size: 12px;">重置</button>
+          </div>
+        </div>
+
+        <div class="controls-card">
+          <div class="control-row">
+            <label for="shadow-range">
+              <span>阴影深度 Token</span>
+              <strong id="shadow-label">--shadow-3</strong>
+            </label>
+            <input id="shadow-range" type="range" min="1" max="6" value="3" />
+          </div>
+          <div id="surface-code" class="code-box">background: var(--surface-1);
+color: var(--text-1);
+border-radius: var(--radius-3);
+box-shadow: var(--shadow-3);</div>
+          <div class="hint-text">注：切到「Agent 裸写」再切暗色模式，可观察硬编码白底卡片刺眼与输入框浅灰字看不清的典型问题。</div>
+        </div>
+      </section>
+
+      <!-- Panel 2: Z-Index Layer & Scale -->
+      <section id="panel-layer" class="panel">
+        <div class="token-card">
+          <h3>层叠顺序约束（--layer-1 ~ --layer-5）</h3>
+          <p>告别 Agent 在不同文件里随手写的 <code>z-index: 9999</code> 互相覆盖。</p>
+          <div class="layer-stage">
+            <div class="layer-box layer-card">基础卡片 (--layer-1)</div>
+            <div class="layer-box layer-popover">浮层菜单 (--layer-3)</div>
+            <div class="layer-box layer-toast">全局通知 (--layer-5)</div>
+          </div>
+        </div>
+
+        <div class="controls-card">
+          <div class="code-box" id="layer-code">/* Open Props 统一层叠阶梯 */
+.card    { z-index: var(--layer-1); } /* 1 */
+.popover { z-index: var(--layer-3); } /* 3 */
+.toast   { z-index: var(--layer-5); } /* 5 */
+.modal   { z-index: var(--layer-important); }</div>
+          <div class="hint-text">切到「Agent 裸写」模式后，基础卡片因硬编码 <code>z-index: 9999</code> 直接反向盖住浮层与通知条。</div>
+        </div>
+      </section>
+
+      <!-- Panel 3: Easing & Built-in Animations -->
+      <section id="panel-motion" class="panel">
+        <div class="token-card">
+          <h3>物理感缓动与关键帧动画</h3>
+          <p>直接使用 <code>--ease-spring-3</code>、<code>--ease-elastic-2</code> 与 <code>--animation-shake-x</code>。</p>
+          <div class="motion-stage">
+            <div id="motion-box" class="motion-pill">Token 滑块</div>
+          </div>
+          <div class="btn-row">
+            <button id="btn-slide" type="button" style="font-size: 12px;">触发位移动效</button>
+            <button id="btn-shake" type="button" style="font-size: 12px;">错误抖动 (--animation-shake-x)</button>
+          </div>
+        </div>
+
+        <div class="controls-card">
+          <div class="control-row">
+            <label for="ease-select">选择缓动曲线 Token</label>
+            <select id="ease-select" class="token-input">
+              <option value="--ease-spring-3">--ease-spring-3（弹簧回弹）</option>
+              <option value="--ease-elastic-2">--ease-elastic-2（弹性过冲）</option>
+              <option value="--ease-squish-3">--ease-squish-3（挤压蓄力）</option>
+              <option value="--ease-3">--ease-3（标准缓入缓出）</option>
+            </select>
+          </div>
+          <div id="motion-code" class="code-box">transition: transform 0.55s var(--ease-spring-3);
+/* 校验失败提示 */
+animation: var(--animation-shake-x);</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const htmlEl = document.documentElement;
+    const appEl = document.getElementById('app');
+    const btnTokens = document.getElementById('btn-tokens');
+    const btnNaive = document.getElementById('btn-naive');
+    const btnTheme = document.getElementById('btn-theme');
+    const themeChip = document.getElementById('theme-chip');
+    const shadowRange = document.getElementById('shadow-range');
+    const shadowLabel = document.getElementById('shadow-label');
+    const previewCard = document.getElementById('preview-card');
+    const surfaceCode = document.getElementById('surface-code');
+    const layerCode = document.getElementById('layer-code');
+    const easeSelect = document.getElementById('ease-select');
+    const motionBox = document.getElementById('motion-box');
+    const motionCode = document.getElementById('motion-code');
+    const statusHint = document.getElementById('status-hint');
+
+    let isNaive = false;
+    let isDark = false;
+
+    function syncModeUI() {
+      appEl.classList.toggle('naive-mode', isNaive);
+      btnTokens.setAttribute('aria-pressed', String(!isNaive));
+      btnNaive.setAttribute('aria-pressed', String(isNaive));
+
+      if (isNaive) {
+        statusHint.textContent = '当前为 Agent 裸写模式：硬编码色值、z-index: 9999 与固定圆角已触发';
+        layerCode.textContent = `/* Agent 常见硬编码翻车 */\n.card    { z-index: 9999; } /* 历史页面随手写的超大值 */\n.popover { z-index: 50; }\n.toast   { z-index: 100; }`;
+      } else {
+        statusHint.textContent = '当前为 Open Props 模式：所有表面色、阴影与层级均来自标准 CSS 变量';
+        layerCode.textContent = `/* Open Props 统一层叠阶梯 */\n.card    { z-index: var(--layer-1); } /* 1 */\n.popover { z-index: var(--layer-3); } /* 3 */\n.toast   { z-index: var(--layer-5); } /* 5 */\n.modal   { z-index: var(--layer-important); }`;
+      }
+      updateSurfaceCode();
+    }
+
+    function updateSurfaceCode() {
+      const level = shadowRange.value;
+      const token = `--shadow-${level}`;
+      shadowLabel.textContent = token;
+      previewCard.style.setProperty('--demo-shadow', `var(${token})`);
+      if (isNaive) {
+        surfaceCode.textContent = `background: #ffffff; /* 暗色下刺眼 */\ncolor: #64748b;\nborder-radius: 11px; /* 魔法数字 */\nbox-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);`;
+      } else {
+        surfaceCode.textContent = `background: var(--surface-1);\ncolor: var(--text-1);\nborder-radius: var(--radius-3);\nbox-shadow: var(${token});`;
+      }
+    }
+
+    btnTokens.addEventListener('click', () => {
+      isNaive = false;
+      syncModeUI();
+    });
+
+    btnNaive.addEventListener('click', () => {
+      isNaive = true;
+      syncModeUI();
+    });
+
+    btnTheme.addEventListener('click', () => {
+      isDark = !isDark;
+      const theme = isDark ? 'dark' : 'light';
+      htmlEl.setAttribute('data-theme', theme);
+      btnTheme.textContent = isDark ? '切换浅色' : '切换暗色';
+      themeChip.textContent = theme;
+    });
+
+    shadowRange.addEventListener('input', updateSurfaceCode);
+
+    document.querySelectorAll('.tab-pill').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.tab;
+        document.querySelectorAll('.tab-pill').forEach((t) => t.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(target).classList.add('active');
+      });
+    });
+
+    easeSelect.addEventListener('change', () => {
+      const easeToken = easeSelect.value;
+      motionBox.style.setProperty('--demo-ease', `var(${easeToken})`);
+      motionCode.textContent = `transition: transform 0.55s var(${easeToken});\n/* 校验失败提示 */\nanimation: var(--animation-shake-x);`;
+    });
+
+    document.getElementById('btn-slide').addEventListener('click', () => {
+      motionBox.classList.toggle('moved');
+    });
+
+    document.getElementById('btn-shake').addEventListener('click', () => {
+      motionBox.classList.remove('shake');
+      void motionBox.offsetWidth;
+      motionBox.classList.add('shake');
+    });
+  </script>
+</body>
+</html>
