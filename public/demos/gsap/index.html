@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GSAP 时间轴编排、高频中断恢复与 Flip 重排演示</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --panel: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0f766e;
+      --primary-soft: #ccfbf1;
+      --accent: #2563eb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --warn: #d97706;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-height: 440px;
+      padding: 10px 12px;
+      gap: 8px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      flex-shrink: 0;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--panel);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .seg button.active {
+      background: var(--card);
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .seg button.active.naive {
+      color: var(--danger);
+    }
+
+    .btn {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 9px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: #f1f5f9;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #0d9488;
+    }
+
+    .btn-warn {
+      background: #fffbeb;
+      border-color: #fcd34d;
+      color: #92400e;
+      font-weight: 600;
+    }
+
+    .btn-warn:hover {
+      background: #fef3c7;
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .status-bar.error {
+      background: var(--danger-soft);
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .status-bar.ok {
+      background: #f0fdfa;
+      border-color: #99f6e4;
+      color: #115e59;
+    }
+
+    .stage {
+      flex: 1;
+      min-height: 0;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .tab-panel {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    /* 场景1：时间轴 + 高频中断 */
+    .tl-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .scrubber-wrap {
+      flex: 1;
+      min-width: 160px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .scrubber-wrap input[type="range"] {
+      flex: 1;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .seq-stage {
+      flex: 1;
+      min-height: 0;
+      background: var(--panel);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    .seq-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .seq-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #e2e8f0;
+      color: #334155;
+      will-change: transform, opacity;
+    }
+
+    .seq-cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .seq-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      opacity: 0;
+      transform: translateY(22px) scale(0.95);
+      will-change: transform, opacity;
+    }
+
+    .seq-card .title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .seq-card .sub {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .seq-progress-track {
+      height: 6px;
+      background: #cbd5e1;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .seq-progress-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #0d9488, #2563eb);
+      transform-origin: left center;
+      transform: scaleX(0);
+    }
+
+    /* 裸写模式下的冲突 CSS transition */
+    .naive-transition .seq-card,
+    .naive-transition .seq-badge {
+      transition: transform 0.55s ease, opacity 0.55s ease;
+    }
+    .naive-transition .seq-progress-fill {
+      transition: transform 0.7s linear;
+    }
+
+    /* 场景2：Flip 布局重排 */
+    .flip-wrap {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .flip-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .flip-grid.list-mode {
+      grid-template-columns: 1fr;
+    }
+
+    .flip-item {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .flip-grid.list-mode .flip-item {
+      flex-direction: row;
+      align-items: center;
+    }
+
+    .flip-item .tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: #ccfbf1;
+      color: #0f766e;
+      align-self: flex-start;
+    }
+
+    .flip-item .name {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .flip-item .desc {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 560px) {
+      .seq-cards {
+        grid-template-columns: 1fr;
+      }
+      .flip-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .app {
+        max-height: none;
+        height: auto;
+        min-height: 100vh;
+      }
+      html, body {
+        overflow: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="toolbar">
+      <div class="controls">
+        <div class="seg" role="tablist" aria-label="演示引擎切换">
+          <button id="mode-gsap" class="active" type="button">GSAP 托管模式</button>
+          <button id="mode-naive" class="naive" type="button">Agent 裸写 (setTimeout)</button>
+        </div>
+        <div class="seg" role="tablist" aria-label="演示场景切换">
+          <button id="tab-timeline" class="active" type="button">时间轴与连点中断</button>
+          <button id="tab-flip" type="button">Flip 布局重排</button>
+        </div>
+      </div>
+      <div class="controls">
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);cursor:pointer;">
+          <input id="reduce-motion" type="checkbox" />
+          模拟减弱动效
+        </label>
+      </div>
+    </div>
+
+    <div id="status-bar" class="status-bar ok">
+      <span id="status-text">GSAP Timeline 就绪：支持平滑反向、进度拖拽与高频连点自动覆盖 (overwrite)</span>
+      <span id="click-counter" style="font-variant-numeric:tabular-nums;font-weight:600;">触发次数: 0</span>
+    </div>
+
+    <div class="stage">
+      <!-- 场景 1 -->
+      <section id="panel-timeline" class="tab-panel active">
+        <div class="tl-controls">
+          <button id="btn-toggle" class="btn btn-primary" type="button">播放入场 / 反向退场</button>
+          <button id="btn-spam" class="btn btn-warn" type="button">连点 4 次压力测试</button>
+          <div class="scrubber-wrap">
+            <span>进度</span>
+            <input id="scrubber" type="range" min="0" max="1" step="0.01" value="0" />
+            <span id="scrubber-val" style="width:36px;text-align:right;font-variant-numeric:tabular-nums;">0%</span>
+          </div>
+        </div>
+
+        <div id="seq-stage" class="seq-stage">
+          <div class="seq-header">
+            <div id="seq-badge" class="seq-badge" style="opacity:0;transform:translateX(-16px);">
+              <span>●</span>
+              <span id="seq-state-label">等待播放</span>
+            </div>
+            <span style="font-size:11px;color:var(--muted);">三步交错入场 + 进度条同步</span>
+          </div>
+
+          <div class="seq-cards">
+            <div class="seq-card">
+              <div class="title">1. 卡片错峰进场</div>
+              <div class="sub">stagger: 0.08s 自动编排，无需手写多个延迟定时器。</div>
+            </div>
+            <div class="seq-card">
+              <div class="title">2. 中断无缝反向</div>
+              <div class="sub">半途点击直接从当前瞬时坐标回退，不闪跳不卡死。</div>
+            </div>
+            <div class="seq-card">
+              <div class="title">3. 进度条任意拖拽</div>
+              <div class="sub">timeline.progress() 支持暂停、倍速与时间回溯。</div>
+            </div>
+          </div>
+
+          <div class="seq-progress-track">
+            <div id="seq-progress" class="seq-progress-fill"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 场景 2 -->
+      <section id="panel-flip" class="tab-panel">
+        <div class="tl-controls">
+          <button id="btn-layout" class="btn btn-primary" type="button">网格 ↔ 列表切换</button>
+          <button id="btn-shuffle" class="btn" type="button">随机洗牌重排</button>
+          <span style="font-size:12px;color:var(--muted);">GSAP Flip 插件自动计算坐标差并补间；裸写模式直接瞬间硬切</span>
+        </div>
+
+        <div class="flip-wrap">
+          <div id="flip-grid" class="flip-grid">
+            <div class="flip-item" data-flip-id="1">
+              <span class="tag">Timeline</span>
+              <div class="name">时间轴编排</div>
+              <div class="desc">相对位置参数 "&lt;" / "-=0.2"</div>
+            </div>
+            <div class="flip-item" data-flip-id="2">
+              <span class="tag">Overwrite</span>
+              <div class="name">冲突覆盖保护</div>
+              <div class="desc">自动回收抢占同一属性的旧 Tween</div>
+            </div>
+            <div class="flip-item" data-flip-id="3">
+              <span class="tag">matchMedia</span>
+              <div class="name">响应式与无障碍</div>
+              <div class="desc">自动适配 prefers-reduced-motion</div>
+            </div>
+            <div class="flip-item" data-flip-id="4">
+              <span class="tag">Flip</span>
+              <div class="name">跨布局过渡</div>
+              <div class="desc">Flex/Grid 变化平滑插值</div>
+            </div>
+            <div class="flip-item" data-flip-id="5">
+              <span class="tag">useGSAP</span>
+              <div class="name">框架生命周期托管</div>
+              <div class="desc">组件卸载自动 revert() 防泄漏</div>
+            </div>
+            <div class="flip-item" data-flip-id="6">
+              <span class="tag">ScrollTrigger</span>
+              <div class="name">滚动驱动</div>
+              <div class="desc">零 scroll 监听器布局抖动</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/Flip.min.js"></script>
+  <script>
+    (function () {
+      if (!window.gsap || !window.Flip) {
+        document.getElementById('status-bar').className = 'status-bar error';
+        document.getElementById('status-text').textContent = 'GSAP CDN 加载失败，请检查网络环境';
+        return;
+      }
+
+      gsap.registerPlugin(Flip);
+
+      let engineMode = 'gsap'; // 'gsap' | 'naive'
+      let activeTab = 'timeline';
+      let isOpen = false;
+      let triggerCount = 0;
+      let naiveTimers = [];
+      let spamTimers = [];
+      let reduceMotion = false;
+
+      const modeGsapBtn = document.getElementById('mode-gsap');
+      const modeNaiveBtn = document.getElementById('mode-naive');
+      const tabTimelineBtn = document.getElementById('tab-timeline');
+      const tabFlipBtn = document.getElementById('tab-flip');
+      const panelTimeline = document.getElementById('panel-timeline');
+      const panelFlip = document.getElementById('panel-flip');
+      const statusBar = document.getElementById('status-bar');
+      const statusText = document.getElementById('status-text');
+      const clickCounter = document.getElementById('click-counter');
+      const reduceMotionInput = document.getElementById('reduce-motion');
+
+      const seqStage = document.getElementById('seq-stage');
+      const seqBadge = document.getElementById('seq-badge');
+      const seqStateLabel = document.getElementById('seq-state-label');
+      const seqCards = Array.from(document.querySelectorAll('.seq-card'));
+      const seqProgress = document.getElementById('seq-progress');
+      const scrubber = document.getElementById('scrubber');
+      const scrubberVal = document.getElementById('scrubber-val');
+
+      const btnToggle = document.getElementById('btn-toggle');
+      const btnSpam = document.getElementById('btn-spam');
+      const flipGrid = document.getElementById('flip-grid');
+      const btnLayout = document.getElementById('btn-layout');
+      const btnShuffle = document.getElementById('btn-shuffle');
+
+      // 创建 GSAP Timeline，支持反向、进度同步与减弱动效
+      let tl = null;
+      function buildTimeline() {
+        if (tl) tl.kill();
+        const dur = reduceMotion ? 0.01 : 0.42;
+        const stag = reduceMotion ? 0 : 0.09;
+
+        gsap.set(seqBadge, { opacity: 0, x: reduceMotion ? 0 : -16 });
+        gsap.set(seqCards, { opacity: 0, y: reduceMotion ? 0 : 22, scale: reduceMotion ? 1 : 0.95 });
+        gsap.set(seqProgress, { scaleX: 0 });
+
+        tl = gsap.timeline({
+          paused: true,
+          defaults: { ease: 'power3.out' },
+          onUpdate: () => {
+            if (engineMode !== 'gsap') return;
+            const p = tl.progress();
+            scrubber.value = p.toFixed(2);
+            scrubberVal.textContent = Math.round(p * 100) + '%';
+          },
+          onComplete: () => {
+            seqStateLabel.textContent = '入场完成 (100%)';
+          },
+          onReverseComplete: () => {
+            seqStateLabel.textContent = '已平滑退场 (0%)';
+          },
+        });
+
+        tl.to(seqBadge, { opacity: 1, x: 0, duration: reduceMotion ? 0.01 : 0.25 })
+          .to(seqCards, { opacity: 1, y: 0, scale: 1, duration: dur, stagger: stag }, '-=0.12')
+          .to(seqProgress, { scaleX: 1, duration: reduceMotion ? 0.01 : 0.5, ease: 'none' }, 0);
+      }
+
+      function clearAllTimers() {
+        naiveTimers.forEach((id) => clearTimeout(id));
+        naiveTimers = [];
+        spamTimers.forEach((id) => clearTimeout(id));
+        spamTimers = [];
+      }
+
+      function resetStageState() {
+        clearAllTimers();
+        isOpen = false;
+        scrubber.value = '0';
+        scrubberVal.textContent = '0%';
+        seqStateLabel.textContent = '等待播放';
+        if (tl) tl.kill();
+
+        // 清除内联样式再重建 Timeline
+        [seqBadge, seqProgress, ...seqCards].forEach((el) => {
+          el.removeAttribute('style');
+        });
+        seqBadge.style.opacity = '0';
+        seqBadge.style.transform = 'translateX(-16px)';
+
+        if (engineMode === 'gsap') {
+          seqStage.classList.remove('naive-transition');
+          scrubber.disabled = false;
+          buildTimeline();
+        } else {
+          seqStage.classList.add('naive-transition');
+          scrubber.disabled = true;
+        }
+      }
+
+      function setStatus(type, msg) {
+        statusBar.className = 'status-bar ' + (type === 'error' ? 'error' : 'ok');
+        statusText.textContent = msg;
+      }
+
+      function updateCounter() {
+        triggerCount += 1;
+        clickCounter.textContent = '触发次数: ' + triggerCount;
+      }
+
+      // 模拟 Agent 裸写时常见的 setTimeout + DOM 内联样式竞态冲突
+      function runNaiveToggle() {
+        isOpen = !isOpen;
+        const targetOpen = isOpen;
+        seqStateLabel.textContent = targetOpen ? '正在展开 (裸写)...' : '正在收起 (裸写)...';
+
+        // 故意还原典型 Agent 错误：未追踪和清理之前的 setTimeout，只靠时间差驱动序列
+        if (targetOpen) {
+          naiveTimers.push(setTimeout(() => {
+            seqBadge.style.opacity = '1';
+            seqBadge.style.transform = 'translateX(0)';
+          }, 20));
+          seqCards.forEach((card, idx) => {
+            naiveTimers.push(setTimeout(() => {
+              card.style.opacity = '1';
+              card.style.transform = 'translateY(0) scale(1)';
+            }, 140 + idx * 130));
+          });
+          naiveTimers.push(setTimeout(() => {
+            seqProgress.style.transform = 'scaleX(1)';
+            scrubberVal.textContent = '100%';
+            if (!isOpen) {
+              setStatus('error', '⚠️ 定时器残留冲突：状态已切换为收起，但滞后的展开回调仍在改写卡片样式！');
+            }
+          }, 520));
+        } else {
+          seqCards.slice().reverse().forEach((card, idx) => {
+            naiveTimers.push(setTimeout(() => {
+              card.style.opacity = '0';
+              card.style.transform = 'translateY(22px) scale(0.95)';
+            }, 90 + idx * 110));
+          });
+          naiveTimers.push(setTimeout(() => {
+            seqBadge.style.opacity = '0';
+            seqBadge.style.transform = 'translateX(-16px)';
+            seqProgress.style.transform = 'scaleX(0)';
+            scrubberVal.textContent = '0%';
+            if (isOpen) {
+              setStatus('error', '⚠️ 定时器残留冲突：用户已重新展开，但旧的退场定时器把卡片隐藏了！');
+            }
+          }, 420));
+        }
+      }
+
+      function toggleSequence() {
+        updateCounter();
+        if (engineMode === 'gsap') {
+          isOpen = !isOpen;
+          if (isOpen) {
+            seqStateLabel.textContent = '入场播放中...';
+            tl.play();
+            setStatus('ok', 'GSAP Timeline 托管：高频反向或中断时直接从当前插值平滑过渡，零状态错乱');
+          } else {
+            seqStateLabel.textContent = '反向退场中...';
+            tl.reverse();
+            setStatus('ok', 'GSAP tl.reverse()：无需另写一套退场代码，时间轴自动原路倒放');
+          }
+        } else {
+          setStatus('error', '裸写模式运行中：快速连点或压测可观察到 setTimeout 竞态覆盖与状态撕裂');
+          runNaiveToggle();
+        }
+      }
+
+      btnToggle.addEventListener('click', toggleSequence);
+
+      // 连点 4 次压力测试（间隔 140ms）
+      btnSpam.addEventListener('click', () => {
+        spamTimers.forEach((id) => clearTimeout(id));
+        spamTimers = [];
+        for (let i = 0; i < 4; i++) {
+          spamTimers.push(setTimeout(() => {
+            toggleSequence();
+          }, i * 140));
+        }
+      });
+
+      scrubber.addEventListener('input', (e) => {
+        if (engineMode !== 'gsap' || !tl) return;
+        const val = parseFloat(e.target.value);
+        tl.pause();
+        tl.progress(val);
+        scrubberVal.textContent = Math.round(val * 100) + '%';
+        isOpen = val > 0.5;
+        seqStateLabel.textContent = '手动拖拽进度 (' + Math.round(val * 100) + '%)';
+      });
+
+      // Flip 布局切换与洗牌
+      btnLayout.addEventListener('click', () => {
+        updateCounter();
+        if (engineMode === 'gsap') {
+          const state = Flip.getState('.flip-item');
+          flipGrid.classList.toggle('list-mode');
+          Flip.from(state, {
+            duration: reduceMotion ? 0.01 : 0.42,
+            ease: 'power2.out',
+            stagger: reduceMotion ? 0 : 0.03,
+            absolute: true,
+          });
+          setStatus('ok', 'GSAP Flip 已自动完成网格 ↔ 列表坐标差测算与平滑补间');
+        } else {
+          flipGrid.classList.toggle('list-mode');
+          setStatus('error', '裸写模式：CSS Grid/Flex 布局切换无法自动补间，元素只能瞬间硬切闪跳');
+        }
+      });
+
+      btnShuffle.addEventListener('click', () => {
+        updateCounter();
+        const items = Array.from(flipGrid.children);
+        const shuffled = items.slice().sort(() => Math.random() - 0.5);
+
+        if (engineMode === 'gsap') {
+          const state = Flip.getState(items);
+          shuffled.forEach((el) => flipGrid.appendChild(el));
+          Flip.from(state, {
+            duration: reduceMotion ? 0.01 : 0.45,
+            ease: 'power2.inOut',
+            stagger: reduceMotion ? 0 : 0.03,
+          });
+          setStatus('ok', 'GSAP Flip 洗牌重排：连续点击也能基于瞬时坐标平滑接管');
+        } else {
+          shuffled.forEach((el) => flipGrid.appendChild(el));
+          setStatus('error', '裸写模式：DOM 节点重排后位置瞬间跳变，丢失视觉连续性');
+        }
+      });
+
+      // 切换模式
+      modeGsapBtn.addEventListener('click', () => {
+        engineMode = 'gsap';
+        modeGsapBtn.classList.add('active');
+        modeNaiveBtn.classList.remove('active');
+        resetStageState();
+        setStatus('ok', '已切回 GSAP 托管模式：时间轴、overwrite 与 Flip 重排均由引擎接管');
+      });
+
+      modeNaiveBtn.addEventListener('click', () => {
+        engineMode = 'naive';
+        modeNaiveBtn.classList.add('active');
+        modeGsapBtn.classList.remove('active');
+        resetStageState();
+        setStatus('error', '已切至 Agent 裸写模式：点击「连点 4 次压力测试」或「Flip 布局重排」对比边界表现');
+      });
+
+      // 切换 Tab
+      tabTimelineBtn.addEventListener('click', () => {
+        activeTab = 'timeline';
+        tabTimelineBtn.classList.add('active');
+        tabFlipBtn.classList.remove('active');
+        panelTimeline.classList.add('active');
+        panelFlip.classList.remove('active');
+      });
+
+      tabFlipBtn.addEventListener('click', () => {
+        activeTab = 'flip';
+        tabFlipBtn.classList.add('active');
+        tabTimelineBtn.classList.remove('active');
+        panelFlip.classList.add('active');
+        panelTimeline.classList.remove('active');
+      });
+
+      reduceMotionInput.addEventListener('change', (e) => {
+        reduceMotion = e.target.checked;
+        if (engineMode === 'gsap') {
+          const prevProgress = tl ? tl.progress() : 0;
+          buildTimeline();
+          tl.progress(prevProgress);
+          setStatus('ok', reduceMotion
+            ? '已开启减弱动效模拟 (matchMedia reduce)：动画时长收敛为瞬时完成'
+            : '已恢复标准动效曲线');
+        }
+      });
+
+      buildTimeline();
+    })();
+  </script>
+</body>
+</html>
