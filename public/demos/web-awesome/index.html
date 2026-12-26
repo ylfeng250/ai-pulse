@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web Awesome：Top Layer 弹窗、智能定位与焦点管理演示</title>
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/@awesome.me/webawesome@3.16.0/dist-cdn/styles/themes/default.css"
+  />
+  <script
+    type="module"
+    src="https://cdn.jsdelivr.net/npm/@awesome.me/webawesome@3.16.0/dist-cdn/webawesome.loader.js"
+  ></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --panel: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0f766e;
+      --primary-soft: #ccfbf1;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    /* 未完成 Custom Elements 注册前避免弹窗闪烁 */
+    wa-dialog:not(:defined),
+    wa-dropdown:not(:defined),
+    wa-select:not(:defined),
+    wa-tooltip:not(:defined) {
+      opacity: 0;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-height: 440px;
+      padding: 10px 12px;
+      gap: 8px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      flex-shrink: 0;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--panel);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .seg button.active {
+      background: var(--card);
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .seg button.active.naive {
+      color: var(--danger);
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .hint-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .hint-pill.naive {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 8px;
+    }
+
+    /* 故意制造 transform + overflow: hidden 层叠上下文陷阱 */
+    .trap-card {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      overflow: hidden;
+      transform: translateZ(0);
+    }
+
+    .trap-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #fffbeb;
+      border: 1px dashed #f59e0b;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 11.5px;
+      color: var(--warn);
+    }
+
+    .sibling-badge {
+      position: relative;
+      z-index: 2;
+      background: #1e293b;
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .demo-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .row-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .naive-btn {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .naive-btn.primary {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
+    }
+
+    /* Agent 裸写弹窗：在 transform 容器里被裁切且无法脱离层叠上下文 */
+    .naive-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background: rgba(15, 23, 42, 0.45);
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .naive-modal-backdrop.open {
+      display: flex;
+    }
+
+    .naive-modal-box {
+      width: 260px;
+      background: #fff;
+      border-radius: 8px;
+      border: 1px solid var(--danger);
+      padding: 10px 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      font-size: 12px;
+    }
+
+    /* Agent 裸写下拉菜单：靠近容器底部直接被 overflow: hidden 截断 */
+    .naive-dropdown-wrap {
+      position: relative;
+      display: inline-block;
+    }
+
+    .naive-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      min-width: 175px;
+      background: #fff;
+      border: 1px solid var(--danger);
+      border-radius: 8px;
+      padding: 4px;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.14);
+      z-index: 20;
+    }
+
+    .naive-menu.open {
+      display: block;
+    }
+
+    .naive-menu button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      border: 0;
+      background: transparent;
+      padding: 6px 8px;
+      font-size: 12px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .naive-menu button:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .side-log {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      gap: 6px;
+    }
+
+    .side-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .clear-log {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .stat-box {
+      background: var(--panel);
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 11px;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 10.5px;
+    }
+
+    .stat-val {
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    .log-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 7px 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .log-item {
+      margin-bottom: 3px;
+      word-break: break-word;
+    }
+
+    .log-item.warn {
+      color: #fbbf24;
+    }
+
+    .log-item.err {
+      color: #f87171;
+    }
+
+    .log-item.ok {
+      color: #34d399;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 680px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+      }
+      .status-grid {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="toolbar">
+      <div class="controls">
+        <div class="seg" role="tablist" aria-label="模式切换">
+          <button id="mode-wa" class="active" type="button">Web Awesome 组件</button>
+          <button id="mode-naive" type="button">Agent 裸写对照</button>
+        </div>
+        <label class="check-label">
+          <input id="dirty-toggle" type="checkbox" />
+          模拟未保存变更（拦截关闭）
+        </label>
+      </div>
+      <span id="mode-badge" class="hint-pill">Top Layer + Shadow DOM 隔离</span>
+    </div>
+
+    <div class="workspace">
+      <section class="trap-card" aria-label="交互边界测试区">
+        <div class="trap-banner">
+          <span>父容器已开启 <code>transform</code> + <code>overflow: hidden</code></span>
+          <span class="sibling-badge">同级 z-index: 2</span>
+        </div>
+
+        <!-- Web Awesome 演示区 -->
+        <div id="panel-wa" class="demo-section">
+          <div class="row-actions">
+            <wa-button id="wa-open-dialog" variant="brand" size="s">
+              打开 &lt;wa-dialog&gt; 弹窗
+            </wa-button>
+
+            <wa-dropdown id="wa-dropdown" placement="bottom-start">
+              <wa-button slot="trigger" appearance="outlined" size="s" with-caret>
+                操作菜单 (自动防溢出)
+              </wa-button>
+              <wa-dropdown-item value="duplicate">复制配置</wa-dropdown-item>
+              <wa-dropdown-item value="export">导出 JSON</wa-dropdown-item>
+              <wa-dropdown-item value="delete" variant="danger">删除条目</wa-dropdown-item>
+            </wa-dropdown>
+          </div>
+
+          <wa-select
+            id="wa-select"
+            label="多选能力标签（支持键盘上下键、ESC、一键清空）"
+            placeholder="点击或按方向键选择..."
+            multiple
+            with-clear
+            max-options-visible="2"
+            size="s"
+          >
+            <wa-option value="top-layer">Top Layer 弹窗</wa-option>
+            <wa-option value="focus-trap">Tab 焦点陷阱</wa-option>
+            <wa-option value="a11y">ARIA 无障碍</wa-option>
+            <wa-option value="form">原生 FormData</wa-option>
+          </wa-select>
+
+          <wa-dialog id="wa-dialog" label="Web Awesome 模态设置" light-dismiss>
+            <p style="margin: 0 0 8px; font-size: 13px; line-height: 1.5;">
+              本弹窗挂载于浏览器原生 <code>&lt;dialog&gt;</code> Top Layer，完全无视外层 <code>transform</code> 与 <code>overflow: hidden</code> 裁切。
+            </p>
+            <p id="wa-dialog-tip" style="margin: 0; font-size: 12px; color: #64748b;">
+              当前未锁定：可按 ESC、点击遮罩或右上角按钮关闭，并自动把焦点还给触发按钮。
+            </p>
+            <wa-button slot="footer" appearance="outlined" size="s" data-dialog="close">
+              取消
+            </wa-button>
+            <wa-button id="wa-confirm-save" slot="footer" variant="brand" size="s">
+              保存并关闭
+            </wa-button>
+          </wa-dialog>
+        </div>
+
+        <!-- Agent 裸写对照区 -->
+        <div id="panel-naive" class="demo-section hidden">
+          <div class="row-actions">
+            <button id="naive-open-dialog" class="naive-btn primary" type="button">
+              打开裸写 fixed 弹窗
+            </button>
+
+            <div class="naive-dropdown-wrap">
+              <button id="naive-dropdown-btn" class="naive-btn" type="button">
+                裸写下拉菜单 ▾
+              </button>
+              <div id="naive-menu" class="naive-menu" role="menu">
+                <button type="button" data-action="复制配置">复制配置</button>
+                <button type="button" data-action="导出 JSON">导出 JSON</button>
+                <button type="button" data-action="删除条目">删除条目（将被父容器裁切）</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size: 12px; color: #475569; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 8px 10px; line-height: 1.5;">
+            <strong>观察翻车点：</strong><br />
+            1. 裸写 <code>position: fixed</code> 遇上父级 <code>transform</code> 后退化为相对卡片定位，直接被裁切且被同级 <code>z-index: 2</code> 遮挡。<br />
+            2. 裸写下拉菜单无视口翻转，贴底展开时选项直接被父容器 <code>overflow: hidden</code> 截断，且无方向键支持。
+          </div>
+
+          <div id="naive-backdrop" class="naive-modal-backdrop" role="dialog">
+            <div class="naive-modal-box">
+              <div style="font-weight: 700; color: #dc2626; margin-bottom: 4px;">被困在卡片内的裸写弹窗</div>
+              <div style="color: #475569; margin-bottom: 8px;">无法覆盖全屏、Tab 会跑出弹窗外，关闭后也不恢复焦点。</div>
+              <button id="naive-close-dialog" class="naive-btn" type="button">强行关闭</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side-log" aria-label="边界状态与事件日志">
+        <div class="side-header">
+          <span>实时边界状态监控</span>
+          <button id="clear-log" class="clear-log" type="button">清空</button>
+        </div>
+
+        <div class="status-grid">
+          <div class="stat-box">
+            <div class="stat-label">已选标签值</div>
+            <div id="stat-select" class="stat-val">top-layer</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">当前焦点元素</div>
+            <div id="stat-focus" class="stat-val">-</div>
+          </div>
+        </div>
+
+        <div id="log-list" class="log-list" aria-live="polite"></div>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module">
+    const modeWaBtn = document.getElementById('mode-wa');
+    const modeNaiveBtn = document.getElementById('mode-naive');
+    const panelWa = document.getElementById('panel-wa');
+    const panelNaive = document.getElementById('panel-naive');
+    const modeBadge = document.getElementById('mode-badge');
+    const dirtyToggle = document.getElementById('dirty-toggle');
+
+    const waDialog = document.getElementById('wa-dialog');
+    const waDialogTip = document.getElementById('wa-dialog-tip');
+    const waOpenBtn = document.getElementById('wa-open-dialog');
+    const waConfirmSave = document.getElementById('wa-confirm-save');
+    const waSelect = document.getElementById('wa-select');
+    const waDropdown = document.getElementById('wa-dropdown');
+
+    const naiveOpenBtn = document.getElementById('naive-open-dialog');
+    const naiveCloseBtn = document.getElementById('naive-close-dialog');
+    const naiveBackdrop = document.getElementById('naive-backdrop');
+    const naiveDropBtn = document.getElementById('naive-dropdown-btn');
+    const naiveMenu = document.getElementById('naive-menu');
+
+    const statSelect = document.getElementById('stat-select');
+    const statFocus = document.getElementById('stat-focus');
+    const logList = document.getElementById('log-list');
+    const clearLogBtn = document.getElementById('clear-log');
+
+    function log(msg, level = 'ok') {
+      const item = document.createElement('div');
+      item.className = `log-item ${level}`;
+      const time = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+      item.textContent = `[${time}] ${msg}`;
+      logList.prepend(item);
+      while (logList.children.length > 30) {
+        logList.removeChild(logList.lastChild);
+      }
+    }
+
+    function updateFocusIndicator() {
+      const el = document.activeElement;
+      if (!el || el === document.body) {
+        statFocus.textContent = 'body';
+        return;
+      }
+      const label = el.id ? `#${el.id}` : el.tagName.toLowerCase();
+      statFocus.textContent = label;
+    }
+
+    document.addEventListener('focusin', updateFocusIndicator);
+
+    // 初始默认选中一个值，方便展示 tag 与清空按钮
+    customElements.whenDefined('wa-select').then(() => {
+      waSelect.value = ['top-layer'];
+      statSelect.textContent = 'top-layer';
+      log('Web Awesome 组件注册完成 (Shadow DOM 就绪)');
+    });
+
+    function switchMode(isNaive) {
+      modeWaBtn.classList.toggle('active', !isNaive);
+      modeNaiveBtn.classList.toggle('active', isNaive);
+      modeNaiveBtn.classList.toggle('naive', isNaive);
+      panelWa.classList.toggle('hidden', isNaive);
+      panelNaive.classList.toggle('hidden', !isNaive);
+      modeBadge.textContent = isNaive ? '无 Top Layer · 易被父级裁切' : 'Top Layer + Shadow DOM 隔离';
+      modeBadge.classList.toggle('naive', isNaive);
+      naiveMenu.classList.remove('open');
+      naiveBackdrop.classList.remove('open');
+      log(isNaive ? '切换至 Agent 裸写对照模式' : '切换至 Web Awesome 标准组件模式', isNaive ? 'warn' : 'ok');
+    }
+
+    modeWaBtn.addEventListener('click', () => switchMode(false));
+    modeNaiveBtn.addEventListener('click', () => switchMode(true));
+
+    dirtyToggle.addEventListener('change', () => {
+      const dirty = dirtyToggle.checked;
+      waDialogTip.textContent = dirty
+        ? '已开启未保存拦截：按 ESC 或点遮罩将触发 wa-hide 并被 preventDefault() 拦下，仅“保存并关闭”可放行。'
+        : '当前未锁定：可按 ESC、点击遮罩或右上角按钮关闭，并自动把焦点还给触发按钮。';
+      log(dirty ? '已开启未保存防误关拦截' : '已解除未保存拦截', dirty ? 'warn' : 'ok');
+    });
+
+    waOpenBtn.addEventListener('click', () => {
+      waDialog.open = true;
+    });
+
+    waDialog.addEventListener('wa-show', () => {
+      log('wa-show: 弹窗进入 Top Layer，开启焦点陷阱');
+    });
+
+    waDialog.addEventListener('wa-after-show', () => {
+      updateFocusIndicator();
+    });
+
+    waDialog.addEventListener('wa-hide', (event) => {
+      if (dirtyToggle.checked) {
+        event.preventDefault();
+        const src = event.detail?.source?.tagName?.toLowerCase() || 'esc/backdrop';
+        log(`wa-hide 被拦截 (source: ${src})：存在未保存变更！`, 'err');
+      } else {
+        log('wa-hide: 允许关闭，准备恢复触发按钮焦点');
+      }
+    });
+
+    waDialog.addEventListener('wa-after-hide', () => {
+      updateFocusIndicator();
+      log('wa-after-hide: 弹窗关闭完成，焦点已自动还原');
+    });
+
+    waConfirmSave.addEventListener('click', () => {
+      dirtyToggle.checked = false;
+      waDialogTip.textContent = '当前未锁定：可按 ESC、点击遮罩或右上角按钮关闭，并自动把焦点还给触发按钮。';
+      waDialog.open = false;
+      log('已保存表单并放行关闭');
+    });
+
+    waSelect.addEventListener('change', () => {
+      const val = Array.isArray(waSelect.value) ? waSelect.value.join(', ') : (waSelect.value || '-');
+      statSelect.textContent = val || '(空)';
+      log(`wa-select change: [${val || '空'}]`);
+    });
+
+    waSelect.addEventListener('wa-clear', () => {
+      statSelect.textContent = '(空)';
+      log('wa-clear: 已一键清空全部选项', 'warn');
+    });
+
+    waDropdown.addEventListener('wa-select', (event) => {
+      const val = event.detail?.item?.value || '-';
+      log(`wa-dropdown wa-select: 选择了 "${val}"`);
+    });
+
+    // 裸写模式交互
+    naiveOpenBtn.addEventListener('click', () => {
+      naiveBackdrop.classList.add('open');
+      log('裸写弹窗打开：被 transform + overflow:hidden 困在卡片内', 'err');
+    });
+
+    naiveCloseBtn.addEventListener('click', () => {
+      naiveBackdrop.classList.remove('open');
+      log('裸写弹窗关闭：未自动恢复焦点，也未拦截未保存状态', 'warn');
+    });
+
+    naiveDropBtn.addEventListener('click', () => {
+      const opened = naiveMenu.classList.toggle('open');
+      if (opened) {
+        log('裸写菜单展开：靠近卡片底部选项被裁切，且无键盘上下键导航', 'err');
+      }
+    });
+
+    naiveMenu.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      naiveMenu.classList.remove('open');
+      log(`裸写菜单点击: ${btn.dataset.action}`, 'warn');
+    });
+
+    clearLogBtn.addEventListener('click', () => {
+      logList.innerHTML = '';
+    });
+  </script>
+</body>
+</html>
